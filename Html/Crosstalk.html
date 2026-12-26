@@ -110,7 +110,7 @@ dd{margin:0;font-weight:700;font-size:clamp(17px,4.9vw,22px);line-height:1.2;fon
 </div></div>
 <div id="btns">
   <button id="undo">Undo</button>
-  <button id="snd">Sound: all</button>
+  <button id="opt" aria-haspopup="dialog">Options</button>
   <button id="reset" class="main">Reset</button>
 </div>
 <p id="how"></p>
@@ -119,23 +119,43 @@ dd{margin:0;font-weight:700;font-size:clamp(17px,4.9vw,22px);line-height:1.2;fon
 dialog.card{width:min(340px,100% - 40px);margin:auto;border:0;padding:3px;color:var(--ink);background:linear-gradient(120deg,var(--cy),var(--mid) 35%,var(--mg) 65%,var(--ac));clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)}
 dialog.card[open]{animation:zap .3s steps(5)}
 dialog.card::backdrop{background:#000a}
-dialog.card div{background:repeating-linear-gradient(#ffffff0a 0 1px,#0000 1px 4px),var(--bg);clip-path:inherit;padding:14px 14px 40px;text-align:center}
+dialog.card>div{background:repeating-linear-gradient(#ffffff0a 0 1px,#0000 1px 4px),var(--bg);clip-path:inherit;padding:14px 14px 40px;text-align:center}
 #about button{display:block;width:46px;margin-left:auto;font-size:26px;line-height:1;padding:0;clip-path:none}
 #about p{margin:16px 12px 0;font:italic 700 26px/1.25 "Chakra Petch",system-ui,sans-serif;text-wrap:balance;text-shadow:-2px 0 var(--cy),2px 0 var(--mg)}
-#intro div{padding:18px 18px 20px}
+#intro>div{padding:18px 18px 20px}
 #intro canvas{display:block;width:100%;border-radius:6px;background:var(--bg)}
 #intro h2{margin:14px 0 4px;font:italic 700 28px/1.1 "Chakra Petch",system-ui,sans-serif;text-shadow:-2px 0 var(--cy),2px 0 var(--mg)}
 #intro p{margin:0 0 14px;font-size:16px;text-wrap:balance}
 #intro button{width:100%}
+#options>div{padding:14px 16px 26px;text-align:left}
+#options header{margin:0 0 10px}
+#options h2{margin:0;font:italic 700 28px/1.1 "Chakra Petch",system-ui,sans-serif;text-shadow:-2px 0 var(--cy),2px 0 var(--mg)}
+#options #done{width:46px;font-size:26px;line-height:1;padding:0;clip-path:none}
+#options h3{margin:0 0 6px;font-size:16px}
+#sound{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:18px}
+#sound button{font-size:14px;padding:0 2px;clip-path:none}
+#sound [aria-checked=true]{background:var(--ac);color:#170a02;box-shadow:none}
+#wipe{display:grid;gap:8px}
+#wipe button{display:block;text-align:left;padding:8px 16px;line-height:1.25}
+#wipe small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+#wipe .sure{background:#c3142f;box-shadow:inset 0 0 0 2px #fff}
+#wipe .sure small{color:#fff}
 @keyframes zap{from{transform:scaleY(.02) scaleX(1.3)}60%{transform:skewX(-7deg)}}
 </style>
 <dialog id="intro" class="card" aria-labelledby="iname"><div><canvas id="ipic" width="520" height="240"></canvas><h2 id="iname"></h2><p id="itext"></p><button id="igot" class="main">Got it</button></div></dialog>
+<dialog id="options" class="card" aria-labelledby="oname"><div>
+  <header><h2 id="oname">Options</h2><button id="done" aria-label="Close">×</button></header>
+  <h3 id="sname">Sound</h3>
+  <section id="sound" role="radiogroup" aria-labelledby="sname"><button role="radio" data-m="0">All</button><button role="radio" data-m="3">Music</button><button role="radio" data-m="1">Effects</button><button role="radio" data-m="2">Off</button></section>
+  <h3>Clear</h3>
+  <section id="wipe" aria-live="polite"></section>
+</div></dialog>
 <dialog id="about" class="card" aria-labelledby="credit"><div><button id="shut" aria-label="Close">×</button><p id="credit">Made for his mother by colabus using AI</p><small class="ver"></small></div></dialog>
 
 <script>
 {
 /* Version: 0.yymmdd, the date of the release. */
-const VERSION='0.261226';
+const VERSION='0.261227';
 for(const e of document.querySelectorAll('.ver'))e.textContent='v'+VERSION;
 const $=i=>document.getElementById(i), board=$('board');
 const COL=['#ff2447','#1fa2ff','#ffe600','#1dff83','#b44dff','#f4f7ff','#ff8400'];
@@ -292,7 +312,7 @@ const ALL=0, EFFECTS=1, OFF=2, MUSIC=3;
 let ac=null, bus={}, mode=ALL;
 try{mode=+(localStorage.getItem('pipeup-sound')??(localStorage.getItem('pipeup-mute')==='1'?2:0))}catch{}
 const live=()=>mode!==OFF&&ac&&ac.state==='running';
-const sndUI=()=>{$('snd').textContent='Sound: '+['all','effects','off','music'][mode]};
+const sndUI=()=>{for(const b of $('sound').children)b.setAttribute('aria-checked',+b.dataset.m===mode)};
 const hz=m=>440*Math.pow(2,(m-69)/12);
 let noiseBuf;
 function rig(ctx){
@@ -863,7 +883,7 @@ function clock(){
   $('arc').setAttribute('stroke-dasharray',left+' 100');$('arc').setAttribute('stroke',left>50?Z.cy:left>20?'#ffe600':'#ff2447');
 }
 let tick=performance.now();
-setInterval(()=>{const now=performance.now();if(s?.run&&!document.hidden&&!$('about').open&&!$('intro').open){s.ms+=Math.min(now-tick,1000);clock()}tick=now},200);
+setInterval(()=>{const now=performance.now();if(s?.run&&!document.hidden&&!document.querySelector('dialog[open]')){s.ms+=Math.min(now-tick,1000);clock()}tick=now},200);
 
 /* ---------- Input ---------- */
 const spot=e=>{const r=board.getBoundingClientRect();return [(e.clientX-r.left)/r.width*s.n,(e.clientY-r.top)/r.height*s.n]};
@@ -928,7 +948,7 @@ const NEW={
 let seen=[]; try{seen=JSON.parse(localStorage.getItem('crosstalk-seen'))||[]}catch{}
 let card=null;
 function introduce(){
-  if(!$('go').hidden||$('about').open||$('intro').open||s.won)return;
+  if(!$('go').hidden||document.querySelector('dialog[open]')||s.won)return;
   card=Object.keys(NEW).find(k=>!seen.includes(k)&&NEW[k][2]());if(!card)return;
   $('iname').textContent=NEW[card][0];$('itext').textContent=NEW[card][1];$('intro').showModal();sfx.grab(1,0);
 }
@@ -945,7 +965,32 @@ $('igot').onclick=()=>$('intro').close();
 $('intro').onclose=()=>{if(card&&!seen.includes(card)){seen.push(card);save('crosstalk-seen',JSON.stringify(seen))}sfx.step(0,4,0);introduce()};
 $('logo').onclick=()=>{$('about').showModal();sfx.grab(0,0)};
 $('shut').onclick=()=>{$('about').close();sfx.back(3)};
-$('snd').onclick=()=>{mode={[ALL]:MUSIC,[MUSIC]:EFFECTS,[EFFECTS]:OFF,[OFF]:ALL}[mode];try{localStorage.setItem('pipeup-sound',mode)}catch{}sndUI();if(mode===OFF)ac?.suspend();else wake()};
+/* ---------- Options ---------- */
+$('sound').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  mode=+b.dataset.m;save('pipeup-sound',mode);sndUI();
+  if(mode===OFF)ac?.suspend();else{wake();ac?.resume().then(()=>sfx.grab(2,0)).catch(()=>{})}
+};
+const WIPE={
+  tips:['Clear tips','Shows the cards for new pieces again.','Tips will show again.',()=>{seen=[];save('crosstalk-seen','[]')}],
+  levels:['Clear levels','Back to level 1, with no scores.','Levels cleared. Back to level 1.',()=>{bests={};save('crosstalk-bests5','{}');deal(1)}],
+  all:['Clear all progress','Levels, scores and tips.','Everything cleared.',()=>{WIPE.tips[3]();WIPE.levels[3]()}]
+};
+let sure='', told='', calmly=0;
+function wipeUI(){
+  $('wipe').innerHTML=Object.entries(WIPE).map(([k,[name,note,after]])=>`<button data-k="${k}" class="${sure===k?'sure':''}">${sure===k?'Tap again to clear':name}<small>${sure===k?'This can’t be undone.':told===k?after:note}</small></button>`).join('');
+}
+$('wipe').onclick=e=>{
+  const k=e.target.closest('button')?.dataset.k;if(!k)return;
+  clearTimeout(calmly);told='';
+  /* Tips are harmless to clear; progress asks twice. */
+  if(k==='tips'||sure===k){sure='';told=k;WIPE[k][3]();sfx.drain()}
+  else{sure=k;sfx.bump(0);calmly=setTimeout(()=>{sure='';wipeUI()},4000)}
+  wipeUI();$('wipe').querySelector(`[data-k=${k}]`).focus({preventScroll:true});
+};
+$('opt').onclick=()=>{sure=told='';wipeUI();$('options').showModal();sfx.grab(0,0)};
+$('done').onclick=()=>$('options').close();
+$('options').onclose=()=>{clearTimeout(calmly);sure='';asked=false;sfx.back(3)};
 sndUI();
 
 /* Keep the game going if the page is updated while open. */
