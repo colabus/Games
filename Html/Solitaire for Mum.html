@@ -266,6 +266,7 @@ table.hs { border-collapse: collapse; width: 100%; font-size: 1.2rem; }
 table.hs th { text-align: left; font-size: 1rem; color: #7a5410; text-transform: uppercase; letter-spacing: .04em; padding: .45rem .7rem; border-bottom: 2px solid #e1d3b2; }
 table.hs td { padding: .55rem .7rem; border-bottom: 1px solid #efe5cf; font-variant-numeric: tabular-nums; }
 table.hs td.num { text-align: right; } table.hs th.num { text-align: right; }
+table.hs .when { display: block; white-space: nowrap; }
 table.hs tr.new td { background: #fff0b8; font-weight: 800; }
 table.hs tr.new td:first-child { border-radius: .6rem 0 0 .6rem; } table.hs tr.new td:last-child { border-radius: 0 .6rem .6rem 0; }
 .hsnote { font-size: 1rem; color: #7c6a4c; margin-top: .9rem; line-height: 1.45; }
@@ -354,7 +355,7 @@ body.phone table.hs th, body.phone table.hs td { padding: 5px 2px; }
 body.phone .hsnote { font-size: 11px; }
 body.phone .rdog .dg { width: 60px; }
 body.phone .btn span { max-width: 100%; overflow-wrap: anywhere; }
-@media (max-width: 359px) { body.phone #side { gap: 2px; } body.phone .btn { font-size: 9.5px; padding: 2px 0; } }
+@media (max-width: 359px) { body.phone table.hs { font-size: 10px; } body.phone table.hs th { font-size: 8px; text-transform: none; } body.phone table.hs th, body.phone table.hs td { padding: 4px 1px; } body.phone table.hs td:nth-child(2) { max-width: 44px; overflow-wrap: anywhere; } body.phone #side { gap: 2px; } body.phone .btn { font-size: 9.5px; padding: 2px 0; } }
 body.phone.landscape .rdog { display: none; }
 body.phone.landscape .panel h2 { margin-bottom: 4px; }
 body.phone.landscape .results { font-size: 13px; gap: 0 2rem; margin: 2px auto; }
@@ -362,6 +363,9 @@ body.phone.landscape .results .big { font-size: 18px; }
 body.phone.landscape .panel p { font-size: 13px; margin: 2px 0; }
 body.phone.landscape .cel-title { font-size: 30px; }
 body.phone.landscape .cel-dog { width: 90px; margin-top: 30px; }
+/* version number, stitched faintly into the felt; never blocks a click or tap */
+#version { position: fixed; z-index: 1; left: calc(8px + env(safe-area-inset-left)); bottom: calc(6px + env(safe-area-inset-bottom)); font-size: 12px; color: rgba(255,255,255,.55); pointer-events: none; }
+body.phone.portrait #version { bottom: calc(92px + env(safe-area-inset-bottom)); }
 </style>
 </head>
 <body class="theme-green">
@@ -831,7 +835,11 @@ ${heelerHead()}
           for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
           setVolume();
         }
-        if (ctx.state === 'suspended') ctx.resume();
+        if (ctx.state !== 'running') {
+          ctx.resume();
+          const s = ctx.createBufferSource(); // a silent blip, which older iPhones need to switch sound on
+          s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
+        }
       } catch (e) { ctx = null; }
     }
     function setVolume() { if (master) master.gain.value = Math.max(0, Math.min(1, S.volume)) * 0.65; }
@@ -867,6 +875,26 @@ ${heelerHead()}
       invalid() { if (!ok()) return; const t = ctx.currentTime; tone(t, 330, 0.14, 0.13, 'triangle'); tone(t + 0.13, 247, 0.2, 0.13, 'triangle'); },
       found(r) { if (!ok()) return; bell(ctx.currentTime, 523.25 * Math.pow(2, STEP[(r || 1) - 1] / 12), 0.17, 0.7); },
       recycle() { if (!ok()) return; const t = ctx.currentTime; for (let i = 0; i < 6; i++) noise(t + i * 0.035, 0.04, 2000 + i * 200, 1.2, 0.12); },
+      /* two quick puppy yips: a buzzy note that jumps up and falls away */
+      yip(pitch) {
+        if (!ctx || !S.sound || !S.volume) return;
+        const asked = Date.now();
+        const play = () => {
+          if (!ok() || Date.now() - asked > 800) return; // never bark late
+          const one = (t, f, peak) => {
+            const o = ctx.createOscillator(); o.type = 'sawtooth';
+            o.frequency.setValueAtTime(f * 0.7, t);
+            o.frequency.exponentialRampToValueAtTime(f * 1.35, t + 0.025);
+            o.frequency.exponentialRampToValueAtTime(f * 0.75, t + 0.1);
+            const band = ctx.createBiquadFilter(); band.type = 'bandpass'; band.frequency.value = f * 2; band.Q.value = 1.4;
+            const g = ctx.createGain(); env(g, t, 0.01, peak, 0.1);
+            o.connect(band); band.connect(g); g.connect(master); o.start(t); o.stop(t + 0.14);
+          };
+          const t = ctx.currentTime + 0.08;
+          one(t, 620 * pitch, 0.3); one(t + 0.16, 700 * pitch, 0.24);
+        };
+        if (ctx.state === 'running') play(); else ctx.resume().then(play, () => {});
+      },
       chime() { if (!ok()) return; const t = ctx.currentTime; [784, 988, 1175].forEach((f, i) => bell(t + i * 0.13, f, 0.12, 0.9)); },
       fanfare() {
         if (!ok()) return;
@@ -1322,6 +1350,7 @@ ${heelerHead()}
     $('bubbleName').textContent = dogName();
     $('bubbleName').classList.toggle('hidden', !dogName());
     $('dogStage').classList.add('up');
+    Snd.yip(S.mascot === 'jack' ? 1 : 1.18); // the beagles yip a little higher
     clearTimeout(dogTimer);
     dogTimer = setTimeout(() => $('dogStage').classList.remove('up'), 4200 + text.length * 35);
   }
@@ -1594,7 +1623,7 @@ ${heelerHead()}
   table.addEventListener('pointerup', e => endPress(e, false));
   table.addEventListener('pointercancel', e => endPress(e, true));
   table.addEventListener('lostpointercapture', e => { if (press && e.pointerId === press.id && drag) endPress(e, true); });
-  document.addEventListener('pointerdown', () => Snd.unlock(), true);
+  ['pointerdown', 'pointerup', 'touchend', 'click'].forEach(t => document.addEventListener(t, () => Snd.unlock(), true));
   document.addEventListener('keydown', () => Snd.unlock(), true);
 
   /* ==================================================================
@@ -1791,9 +1820,14 @@ ${heelerHead()}
     const idx = top.findIndex(e => e.id === entry.id);
     return idx >= 0 ? idx + 1 : 0;
   }
-  function fmtDate(ms) {
-    try { return new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
-    catch (e) { return new Date(ms).toString().slice(0, 21); }
+  function fmtDate(ms) { // two lines: the date, then the time
+    const d = new Date(ms);
+    let day, time;
+    try {
+      day = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    } catch (e) { day = d.toString().slice(4, 15); time = d.toString().slice(16, 21); }
+    return `<span class="when">${esc(day)}</span><span class="when">${esc(time)}</span>`;
   }
   const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
@@ -2001,7 +2035,7 @@ ${heelerHead()}
   }
   function showScores(highlightId, fromWin) {
     const list = loadScores();
-    const rows = list.map((e, i) => `<tr class="${e.id === highlightId ? 'new' : ''}"><td>${i + 1}</td><td>${e.name ? esc(e.name) : '–'}</td><td class="num">${e.score}</td><td class="num">${fmtTime(e.secs * 1000)}</td><td>${e.draw === 3 ? 'Three' : 'One'}</td><td class="num">${e.hints == null ? '\u2013' : e.hints}</td><td>${esc(fmtDate(e.when))}</td></tr>`).join('');
+    const rows = list.map((e, i) => `<tr class="${e.id === highlightId ? 'new' : ''}"><td>${i + 1}</td><td>${e.name ? esc(e.name) : '–'}</td><td class="num">${e.score}</td><td class="num">${fmtTime(e.secs * 1000)}</td><td>${e.draw === 3 ? 'Three' : 'One'}</td><td class="num">${e.hints == null ? '\u2013' : e.hints}</td><td>${fmtDate(e.when)}</td></tr>`).join('');
     openModal(`<h2>High Scores</h2>
       ${list.length ? `<table class="hs"><thead><tr><th>Rank</th><th>Player</th><th class="num">Score</th><th class="num">Time</th><th>Draw</th><th class="num">Hints</th><th>Date and time</th></tr></thead><tbody>${rows}</tbody></table>`
         : '<p>No scores yet. Win a game and it will appear here!</p>'}
@@ -2251,5 +2285,7 @@ ${heelerHead()}
   init();
 })();
 </script>
+<!-- VERSION: 0.yymmdd. Change it to today's date with every update. -->
+<div id="version">v0.261226</div>
 </body>
 </html>
