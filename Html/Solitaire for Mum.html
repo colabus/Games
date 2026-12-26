@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Solitaire</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='4' width='72' height='92' rx='10' fill='%23fffdf6' stroke='%23999' stroke-width='3'/%3E%3Cpath d='M50 22 C 62 40 84 50 84 66 C 84 78 72 84 62 80 C 58 78 55 75 53 71 C 54 80 57 86 64 90 L 36 90 C 43 86 46 80 47 71 C 45 75 42 78 38 80 C 28 84 16 78 16 66 C 16 50 38 40 50 22 Z' fill='%23c8102e'/%3E%3C/svg%3E">
 <style>
@@ -308,6 +308,60 @@ body.hc .stat .val { color: #fff; }
 
 @media (max-width: 1250px) { .sgrid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .sgrid { grid-template-columns: 1fr; } }
+
+/* =====================================================================
+   PHONES (touch screens whose short side is under 600px). Computers are
+   not affected by anything below.
+   ===================================================================== */
+body.phone { touch-action: manipulation; -webkit-touch-callout: none; }
+body.phone #app { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body.phone .brand, body.phone .drawinfo, body.phone .spacer { display: none; }
+body.phone #side { overflow: visible; display: grid; align-content: center; gap: 4px; border: none; }
+body.phone .stats { grid-column: 1 / -1; padding: 1px 6px; border: none; border-radius: 8px; justify-content: center; }
+body.phone .stat { display: flex; gap: 5px; align-items: baseline; justify-content: center; }
+body.phone .stat .lbl { font-size: 11px; }
+body.phone .stat .val { font-size: 16px; }
+body.phone .btn { flex-direction: column; justify-content: center; gap: 1px; min-width: 0; min-height: 44px; padding: 3px 2px; font-size: 11px; line-height: 1.1; border-width: 1px; border-radius: 9px; text-align: center; }
+body.phone .btn svg { width: 18px; height: 18px; }
+body.phone .btn.finish { grid-column: 1 / -1; min-height: 40px; font-size: 16px; }
+body.phone.portrait #app { flex-direction: column; }
+body.phone.portrait #side { width: auto; padding: 4px 6px 6px; display: flex; flex-direction: row; flex-wrap: wrap; }
+body.phone.portrait .stats, body.phone.portrait .btn.finish { flex: 0 0 100%; }
+body.phone.portrait .btn:not(.finish) { flex: 1 1 0; width: auto; }
+body.phone.landscape #side { width: 124px; padding: 4px; grid-template-columns: 1fr 1fr; }
+body.phone.landscape .stats { flex-direction: column; gap: 0; }
+/* the dog pops up over the table, only while he has something to say, and never blocks a tap */
+body.phone #dogStage { position: fixed; z-index: 40; left: 6px; right: 6px; height: 76px; margin: 0; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .25s, visibility .25s; }
+body.phone #dogStage.up { visibility: visible; opacity: 1; }
+body.phone.portrait #dogStage { bottom: calc(84px + env(safe-area-inset-bottom)); }
+body.phone.landscape #dogStage { bottom: 4px; right: auto; width: 330px; }
+body.phone #dogWrap, body.phone #dogStage.up #dogWrap { left: 0; bottom: 0; width: 66px; transform: none; pointer-events: none; }
+body.phone #bubble { left: 74px; right: auto; max-width: calc(100% - 74px); bottom: 10px; padding: 6px 10px; font-size: 14px; border-width: 2px; }
+body.phone #bubble::after { left: -10px; bottom: 14px; margin: 0; border: 8px solid transparent; border-right-color: #f3c969; border-left: 0; }
+body.phone #bubbleName { font-size: 11px; }
+body.phone .panel { padding: 14px; max-width: 96vw; border-radius: 16px; }
+body.phone .panel h2 { font-size: 22px; }
+body.phone .panel p, body.phone .srow, body.phone .results, body.phone .rdog .say { font-size: 15px; }
+body.phone .sgroup h3 { font-size: 14px; }
+body.phone .srow .note { font-size: 12px; }
+body.phone .mbtn { font-size: 15px; min-width: 0; padding: 10px 14px; }
+body.phone .mrow { gap: 8px; margin-top: 10px; }
+body.phone .tinput, body.phone .seg button { font-size: 16px; }
+body.phone .srow .tinput { width: 8rem; }
+body.phone table.hs { font-size: 12px; }
+body.phone table.hs th { font-size: 9px; letter-spacing: 0; }
+body.phone table.hs th, body.phone table.hs td { padding: 5px 2px; }
+body.phone .hsnote { font-size: 11px; }
+body.phone .rdog .dg { width: 60px; }
+body.phone .btn span { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 359px) { body.phone #side { gap: 2px; } body.phone .btn { font-size: 9.5px; padding: 2px 0; } }
+body.phone.landscape .rdog { display: none; }
+body.phone.landscape .panel h2 { margin-bottom: 4px; }
+body.phone.landscape .results { font-size: 13px; gap: 0 2rem; margin: 2px auto; }
+body.phone.landscape .results .big { font-size: 18px; }
+body.phone.landscape .panel p { font-size: 13px; margin: 2px 0; }
+body.phone.landscape .cel-title { font-size: 30px; }
+body.phone.landscape .cel-dog { width: 90px; margin-top: 30px; }
 </style>
 </head>
 <body class="theme-green">
@@ -574,18 +628,20 @@ body.hc .stat .val { color: #fff; }
   // Approximate widths of bold Arial glyphs, used to place the corner suit
   const GLYPH_W = { A: .722, J: .556, Q: .778, K: .722, '10': 1.05 };
 
-  function faceSVG(c, hc) {
+  function faceSVG(c, hc, phone) {
     const r = rank(c), s = suit(c);
     const col = isRed(c) ? (hc ? '#b0000e' : '#c8102e') : (hc ? '#000000' : '#16181d');
     const label = RANK_LABEL[r];
-    const fs = hc ? 80 : 66;
+    const fs = phone ? 100 : hc ? 80 : 66;
     const w = (GLYPH_W[label] || .556) * fs;
     const base = 14 + fs * .725;
-    const ps = fs * .6;
+    const ps = phone ? 82 : fs * .6;
     const index = `<text x="13" y="${base}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${fs}" fill="${col}"${r === 10 ? ' letter-spacing="-5"' : ''}>${label}</text>` +
-      suitShape(s, 13 + w + 4, 14 + fs * .725 / 2 - ps / 2 + 1, ps, col, false);
+      suitShape(s, phone ? 250 - 13 - ps : 13 + w + 4, 14 + fs * .725 / 2 - ps / 2 + 1, ps, col, false);
     let mid = '';
-    if (r === 1) {
+    if (phone && r <= 10) {
+      mid = suitShape(s, 45, 130, 160, col, false);
+    } else if (r === 1) {
       const sz = s === 0 ? 150 : 124;
       if (s === 0) mid += `<circle cx="125" cy="178" r="88" fill="none" stroke="${col}" stroke-width="2" opacity=".18"/>`;
       mid += suitShape(s, 125 - sz / 2, 178 - sz / 2, sz, col, false);
@@ -597,7 +653,7 @@ body.hc .stat .val { color: #fff; }
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350">` +
       `<rect x="1.5" y="1.5" width="247" height="347" rx="17" fill="#fffef9" stroke="${hc ? '#111' : '#bdb5a5'}" stroke-width="${hc ? 4 : 2.5}"/>` +
-      index + `<g transform="rotate(180 125 175)">${index}</g>` + mid + `</svg>`;
+      index + (phone ? '' : `<g transform="rotate(180 125 175)">${index}</g>`) + mid + `</svg>`;
   }
 
   // Original, simple court-card designs: framed panel, emblem and letter
@@ -953,24 +1009,27 @@ ${heelerHead()}
     document.documentElement.style.fontSize = base.toFixed(2) + 'px';
     const side = Math.round(Math.max(210, Math.min(320, W * 0.155)) * (S.hc ? 1.07 : 1));
     document.documentElement.style.setProperty('--side', side + 'px');
+    phoneClasses();
+    if (isPhone()) document.documentElement.style.fontSize = '14px';
   }
   let prevCw = 0;
   function computeLayout(force) {
     if (force) prevCw = 0;
     const tW = table.clientWidth, tH = table.clientHeight;
-    const pad = Math.max(10, Math.min(tW, tH) * 0.022);
+    const phone = isPhone(), g = phone ? 0.06 : 0.12;
+    const pad = phone ? 4 : Math.max(10, Math.min(tW, tH) * 0.022);
     const availW = tW - 2 * pad, availH = tH - 2 * pad;
     /* Normal card size fits the window. If a tableau column is so long it
        would not fit even with only the corner labels showing, every card
        shrinks just enough (smoothly), and grows back once there is room. */
-    const uMin = S.hc ? 0.225 : 0.195, dMin = 0.06;
+    const uMin = phone ? 0.25 : S.hc ? 0.225 : 0.195, dMin = 0.06;
     let need = 3.5;
     if (G) for (const col of G.tab) {
       let f = 2.16;
       for (let i = 0; i < col.length - 1; i++) f += col[i].up ? uMin : dMin;
       need = Math.max(need, f);
     }
-    const cw = Math.max(30, Math.floor(Math.min(availW / (7 + 6 * 0.12), availH / need / 1.4)));
+    const cw = Math.max(30, Math.floor(Math.min(availW / (7 + 6 * g), availH / need / 1.4)));
     const ch = Math.round(cw * 1.4);
     const gap = Math.min((availW - 7 * cw) / 6, cw * 0.4);
     const left = (tW - (7 * cw + 6 * gap)) / 2;
@@ -980,7 +1039,7 @@ ${heelerHead()}
       tW, tH, pad, cw, ch, gap, colX,
       topY: Math.round(pad), tabY: Math.round(pad + ch + Math.max(ch * 0.16, 12)), bottom: tH - pad,
       fanDX: Math.round(cw * 0.5), thick: Math.max(1, cw * 0.012),
-      dOff: ch * 0.1, uOff: ch * (S.hc ? 0.3 : 0.27), uMin: ch * uMin, dMin: ch * dMin
+      dOff: ch * 0.1, uOff: ch * (phone ? (tH > tW ? 0.4 : 0.3) : S.hc ? 0.3 : 0.27), uMin: ch * uMin, dMin: ch * dMin
     };
     const key = cw + '|' + colX.join(',') + '|' + L.tabY;
     if (key === prevCw) return; // nothing changed: leave the slots alone
@@ -1072,14 +1131,24 @@ ${heelerHead()}
   function applyCardArt() {
     faceURLs = [];
     for (let c = 0; c < 52; c++) {
-      faceURLs[c] = svgURL(faceSVG(c, S.hc));
+      faceURLs[c] = svgURL(faceSVG(c, S.hc, isPhone()));
       cardEls[c].querySelector('.face').style.backgroundImage = `url("${faceURLs[c]}")`;
     }
     table.style.setProperty('--back', `url("${svgURL(BACKS[S.back].svg())}")`);
     faceImgsReady = false;
   }
+  const isPhone = () => Math.min(window.innerWidth, window.innerHeight) < 600 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  function phoneClasses() {
+    const on = isPhone(), tall = window.innerHeight >= window.innerWidth;
+    document.body.classList.toggle('phone', on);
+    document.body.classList.toggle('portrait', on && tall);
+    document.body.classList.toggle('landscape', on && !tall);
+    const skip = document.querySelector('.cel-skip');
+    if (on && skip) skip.textContent = 'Tap anywhere to continue';
+  }
   function applyLook() {
     document.body.className = 'theme-' + S.theme + (S.hc ? ' hc' : '');
+    phoneClasses();
     $('timeBox').classList.toggle('hidden', !S.timer);
     $('btnUndo').classList.toggle('hidden', !S.undo);
     $('btnHint').classList.toggle('hidden', !S.hints);
@@ -1976,7 +2045,7 @@ ${heelerHead()}
   function showWhoPlays(greetCat) {
     const main = (S.player || '').trim();
     const others = S.players.filter(n => n.toLowerCase() !== main.toLowerCase());
-    openModal(`<h2>Who's playing?</h2><p>Click your name to start.</p>
+    openModal(`<h2>Who's playing?</h2><p>${isPhone() ? 'Tap' : 'Click'} your name to start.</p>
       <div class="mrow" style="justify-content:flex-start">
         <button class="mbtn primary whoBtn" data-name="${esc(main)}" style="font-size:1.6rem;min-width:13rem">${main ? esc(main) : 'Just play'}</button>
         ${others.map(n => `<button class="mbtn whoBtn" data-name="${esc(n)}">${esc(n)}</button>`).join('')}
