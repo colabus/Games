@@ -46,7 +46,7 @@ const TALL_OBSTACLE_HEIGHT   = 36;    // hedges, low fences, pool, barrow (doubl
 // --- Jack
 const JACK_WANDER_SPEED      = 55;
 const JACK_CHASE_SPEED       = 152;   // > walk, < sprint
-const JACK_SIGHT_RADIUS      = 215;
+const JACK_SIGHT_RADIUS      = 300;   // he's a dog: good eyes and a good nose
 const JACK_NOTICE_WINDUP     = 0.5;   // "!" before he runs
 const JACK_LUNGE_RANGE       = 64;
 const JACK_LUNGE_WINDUP      = 0.30;  // crouch telegraph = your dodge window to start a jump
@@ -75,6 +75,15 @@ const CHOOK_SCARE_RADIUS     = 80;    // Jack this close → they scatter
 const CHOOK_PLAYER_RADIUS    = 42;    // they step out of your way too
 const CHOOK_FLEE_SPEED       = 135;
 const CHOOK_CALM_TIME        = 2.5;   // seconds to settle once Jack moves off
+// --- Jack breaking out when he's shut away from you
+const JACK_LOCKOUT_MIN       = 9;     // seconds shut away before he does something about it
+const JACK_LOCKOUT_MAX       = 15;
+const JACK_FENCE_JUMP_CHANCE = 0.5;   // otherwise the gate between you rattles open
+const JACK_FENCE_JUMP_TIME   = 0.7;   // airtime of his big fence leap
+// --- Wind
+const WIND_MIN               = 35;    // px/s push at full gust (weakest band)
+const WIND_MAX               = 70;    // px/s push at full gust (strongest band)
+const WIND_AIR_MULT          = 1.8;   // gusts push you harder mid-jump
 // --- Thrown tug toys (variables still say 'ball')
 const BALL_MAX               = 3;
 const BALL_THROW_SPEED       = 330;
@@ -86,7 +95,8 @@ const GATE_UNCLIP_CHANCE     = 0.4;   // chance a gate you shut on Jack wasn't l
 const GATE_UNCLIP_MIN        = 6;     // ...and swings open after this many seconds
 const GATE_UNCLIP_MAX        = 14;
 // --- World
-const T = 32, COLS = 30, ROWS = 46;
+const T = 32, COLS = 30, ROWS = 60;
+const NF = 4, NZ = NF + 1;            // fence lines / yard sections
 const WORLD_W = COLS * T, WORLD_H = ROWS * T;
 const VIEW_W = 960, VIEW_H = 640;
 
@@ -158,6 +168,7 @@ const sfx = {
   chirp()  { Sound.tone(2400 + Math.random() * 600, 0.06, { to: 3200, vol: 0.035 }); Sound.tone(2600, 0.05, { to: 3400, vol: 0.03, delay: 0.08 }); },
   victory(){ const n = [523, 659, 784, 659, 784, 1047]; n.forEach((f, i) => { Sound.tone(f, 0.22, { type: 'square', vol: 0.06, delay: i * 0.12 }); Sound.tone(f / 2, 0.22, { type: 'triangle', vol: 0.07, delay: i * 0.12 }); }); Sound.tone(1047, 0.7, { type: 'triangle', vol: 0.11, delay: 0.75 }); Sound.tone(1319, 0.7, { type: 'triangle', vol: 0.08, delay: 0.75 }); },
   ui()     { Sound.tone(660, 0.06, { type: 'triangle', vol: 0.09 }); },
+  barkBurst() { for (let i = 0; i < 3; i++) { const d = i * 0.15, f = 450 + Math.random() * 180; Sound.tone(f, 0.08, { type: 'square', to: f * 0.6, vol: 0.09, delay: d }); Sound.noise(0.07, { freq: 1400 + Math.random() * 400, ftype: 'bandpass', q: 2.5, vol: 0.22, delay: d }); } },
   excitedBark() { const f = 430 + Math.random() * 200; Sound.tone(f, 0.08, { type: 'square', to: f * 0.6, vol: 0.08 }); Sound.noise(0.07, { freq: 1300 + Math.random() * 500, ftype: 'bandpass', q: 2.5, vol: 0.2 }); if (Math.random() < 0.55) { Sound.tone(f * 1.12, 0.07, { type: 'square', to: f * 0.65, vol: 0.07, delay: 0.13 }); Sound.noise(0.06, { freq: 1500, ftype: 'bandpass', q: 2.5, vol: 0.17, delay: 0.13 }); } },
   squeal() { const f = 950 + Math.random() * 400; Sound.tone(f, 0.28, { to: f * 1.6, vol: 0.09, vib: 14, vibAmt: 60 }); Sound.tone(f * 1.5, 0.24, { type: 'triangle', to: f * 0.9, vol: 0.06, delay: 0.22, vib: 10, vibAmt: 40 }); },
   whinge() { Sound.tone(700, 0.45, { to: 1050, vol: 0.07, vib: 9, vibAmt: 50 }); Sound.tone(1050, 0.4, { to: 620, vol: 0.06, delay: 0.42, vib: 9, vibAmt: 40 }); },
@@ -197,7 +208,7 @@ canvas.addEventListener('mousedown', e => {
 const S_FREE = 0, S_LOW = 1, S_TALL = 2, S_WALL = 3;
 const PASS_HEIGHT = [0, LOW_OBSTACLE_HEIGHT, TALL_OBSTACLE_HEIGHT, 1e9];
 const G_GRASS = 0, G_LONG = 1, G_CONCRETE = 2, G_PATIO = 3, G_BED = 4, G_DIRT = 5, G_MUD = 6, G_PUDDLE = 7, G_HOUSE = 8;
-const GATE_COLORS = [{ name: 'Red', c: '#ff5252', d: '#b3262b' }, { name: 'Blue', c: '#3f8cff', d: '#1f56b8' }, { name: 'Yellow', c: '#ffc83a', d: '#c08a10' }];
+const GATE_COLORS = [{ name: 'Red', c: '#ff5252', d: '#b3262b' }, { name: 'Blue', c: '#3f8cff', d: '#1f56b8' }, { name: 'Yellow', c: '#ffc83a', d: '#c08a10' }, { name: 'Green', c: '#41c46b', d: '#23863f' }];
 
 function applyGate(L, g) {
   for (let c = g.c; c < g.c + 2; c++) { const i = I(c, g.row); L.solid[i] = g.open ? S_FREE : S_WALL; L.opaque[i] = g.open ? 0 : 1; }
@@ -247,13 +258,13 @@ function tryBuild(seed, rng) {
   for (let r = 4; r < ROWS; r++) { set(0, r, S_WALL, 1); set(COLS - 1, r, S_WALL, 1); }
   for (let c = 0; c < COLS; c++) set(c, ROWS - 1, S_WALL, 1);
   // --- Fence lines splitting 4 zones (zone 0 = bottom / start)
-  const fr = [35 + ri(-1, 0), 24 + ri(-1, 1), 14 + ri(-1, 1)];
+  const fr = [ROWS - 13 + ri(-1, 0), ROWS - 24 + ri(-1, 1), ROWS - 35 + ri(-1, 1), ROWS - 46 + ri(-1, 1)];
   L.fenceRows = fr;
-  L.zones = [{ r0: fr[0] + 1, r1: ROWS - 2 }, { r0: fr[1] + 1, r1: fr[0] - 1 }, { r0: fr[2] + 1, r1: fr[1] - 1 }, { r0: 4, r1: fr[2] - 1 }];
-  const initOpen = [true, rng() < 0.5, false];
-  const timedK = ri(0, 1);
+  L.zones = []; for (let k = 0; k <= NF; k++) L.zones.push({ r0: k === NF ? 4 : fr[k] + 1, r1: k === 0 ? ROWS - 2 : fr[k - 1] - 1 });
+  const initOpen = [true, rng() < 0.5, rng() < 0.35, false];
+  const timedK = ri(0, 2);
   let prevC = -99;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < NF; k++) {
     const row = fr[k];
     let gc, tries = 0;
     do { gc = ri(3, 25); tries++; } while (Math.abs(gc - prevC) < 7 && tries < 60);
@@ -274,12 +285,26 @@ function tryBuild(seed, rng) {
   // --- Patio, path and reserved areas
   for (let r = 4; r <= 6; r++) for (let c = Math.max(1, doorC - 4); c <= Math.min(COLS - 2, doorC + 5); c++) L.ground[I(c, r)] = G_PATIO;
   for (let r = 4; r <= 6; r++) for (let c = doorC - 1; c <= doorC + 2; c++) L.resv[I(c, r)] = 1;
-  const g2 = L.gates[2], pr = fr[2] - 2;
+  const g2 = L.gates[NF - 1], pr = fr[NF - 1] - 2;
   for (let r = 7; r <= pr; r++) { L.ground[I(doorC, r)] = G_CONCRETE; L.resv[I(doorC, r)] = 1; }
   for (let c = Math.min(doorC, g2.c); c <= Math.max(doorC, g2.c); c++) { L.ground[I(c, pr)] = G_CONCRETE; L.resv[I(c, pr)] = 1; }
-  for (let r = pr; r < fr[2]; r++) { L.ground[I(g2.c, r)] = G_CONCRETE; }
+  for (let r = pr; r < fr[NF - 1]; r++) { L.ground[I(g2.c, r)] = G_CONCRETE; }
   L.start = { x: 15 * T, y: (ROWS - 2) * T + 16 };
-  for (let r = 41; r <= 44; r++) for (let c = 12; c <= 17; c++) L.resv[I(c, r)] = 1;
+  for (let r = ROWS - 5; r <= ROWS - 2; r++) for (let c = 12; c <= 17; c++) L.resv[I(c, r)] = 1;
+  // Internal fences part-way across some sections, so you have to route around them
+  L.vfences = [];
+  for (let k = 1; k < NZ; k++) {
+    if (rng() > 0.65) continue;
+    const z = L.zones[k], zh = z.r1 - z.r0 + 1, len = ri(3, Math.max(3, zh - 4)), fromTop = rng() < 0.5;
+    const r0 = fromTop ? z.r0 : z.r1 - len + 1, r1 = r0 + len - 1;
+    for (let t2 = 0; t2 < 30; t2++) {
+      const c = ri(5, COLS - 6); let ok = true;
+      for (let r = r0 - 1; r <= r1 + 1 && ok; r++) for (let dc = -1; dc <= 1; dc++) { const cc = c + dc; if (!inB(cc, r)) continue; const i = I(cc, r); if (r >= z.r0 && r <= z.r1 && (L.resv[i] || L.obj[i] || L.solid[i])) ok = false; }
+      if (!ok) continue;
+      for (let r = r0; r <= r1; r++) set(c, r, S_WALL, 1);
+      markObj(c, r0, 1, len); L.vfences.push({ c, r0, r1 }); L.statics.push({ type: 'vfence', c, r0, r1, sortY: r1 * T + 28 }); break;
+    }
+  }
 
   // --- Switches: one in the zone below each gate (some far away), one just past it (to shut it behind you)
   const markSwitch = (c, r, k, side) => {
@@ -287,7 +312,7 @@ function tryBuild(seed, rng) {
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (inB(c + dc, r + dr)) L.resv[I(c + dc, r + dr)] = 1;
     L.switches.push({ c, r, x: c * T + 16, y: r * T + 16, gate: k, side, pressT: 0, on: false });
   };
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < NF; k++) {
     const g = L.gates[k], z = L.zones[k];
     let placed = false;
     const wantFar = rng() < 0.75;
@@ -320,7 +345,7 @@ function tryBuild(seed, rng) {
 
   // --- Big single features
   {
-    const zi = ri(0, 2), s = findSpot(zi, 3, 2, 1);
+    const zi = ri(0, NZ - 2), s = findSpot(zi, 3, 2, 1);
     if (s) { for (let r = s.r; r < s.r + 2; r++) for (let c = s.c; c < s.c + 3; c++) set(c, r, S_WALL, 1); markObj(s.c, s.r, 3, 2); L.statics.push({ type: 'shed', c: s.c, r: s.r, sortY: (s.r + 2) * T - 2 }); L.shed = s; }
   }
   {
@@ -328,13 +353,13 @@ function tryBuild(seed, rng) {
     if (s) { for (let r = s.r; r < s.r + 2; r++) for (let c = s.c; c < s.c + 2; c++) set(c, r, S_TALL, 0); markObj(s.c, s.r, 2, 2); L.pool = { c: s.c, r: s.r, x: (s.c + 1) * T, y: (s.r + 1) * T }; L.statics.push({ type: 'pool', c: s.c, r: s.r, sortY: (s.r + 2) * T - 6 }); }
   }
   {
-    const zi = ri(0, 2), s = findSpot(zi, 5, 1, 1);
+    const zi = ri(0, NZ - 2), s = findSpot(zi, 5, 1, 1);
     if (s) { set(s.c, s.r, S_WALL, 0); set(s.c + 4, s.r, S_WALL, 0); for (let c = s.c + 1; c < s.c + 4; c++) L.opaque[I(c, s.r)] = 1; markObj(s.c, s.r, 5, 1); L.statics.push({ type: 'line', c: s.c, r: s.r, sortY: s.r * T + 26, cols: [rpick(['#ffffff', '#ffd6e8']), rpick(['#bfe3ff', '#fff3b0']), rpick(['#ffffff', '#c8f2c2'])] }); }
   }
   // Random backyard props: [type, chance, w, h, solidity, opaque]
   for (const [type, chance, w, h, sol, op] of [['ute', 0.7, 5, 2, S_WALL, 1], ['tractor', 0.55, 3, 2, S_WALL, 1], ['mower', 0.55, 2, 2, S_TALL, 0], ['swing', 0.6, 4, 1, null, 0], ['barrow', 0.85, 1, 1, S_TALL, 0]]) {
     if (rng() >= chance) continue;
-    const zi = ri(0, type === 'ute' ? 3 : 2), s = findSpot(zi, w, h, 1); if (!s) continue;
+    const zi = ri(0, type === 'ute' ? NZ - 1 : NZ - 2), s = findSpot(zi, w, h, 1); if (!s) continue;
     if (type === 'swing') { set(s.c, s.r, S_WALL, 0); set(s.c + 3, s.r, S_WALL, 0); }
     else for (let r = s.r; r < s.r + h; r++) for (let c = s.c; c < s.c + w; c++) set(c, r, sol, op);
     markObj(s.c, s.r, w, h);
@@ -342,8 +367,8 @@ function tryBuild(seed, rng) {
   }
   // --- Per-zone features
   const TREE_PALS = { gum: ['#2d7a39', '#3f9a45', '#62c25a'], lemon: ['#2a7333', '#3b9140', '#58b04d'], jacaranda: ['#6b4fb0', '#8f6ad8', '#b79af2'] };
-  for (let zi = 0; zi < 4; zi++) {
-    const nTrees = zi === 3 ? ri(1, 2) : ri(2, 3);
+  for (let zi = 0; zi < NZ; zi++) {
+    const nTrees = zi === NZ - 1 ? ri(1, 2) : ri(2, 3);
     for (let n = 0; n < nTrees; n++) {
       const s = findSpot(zi, 1, 1, 1); if (!s) continue;
       set(s.c, s.r, S_WALL, 1); markObj(s.c, s.r, 1, 1);
@@ -366,10 +391,10 @@ function tryBuild(seed, rng) {
     }
     if (rng() < 0.75) { const s = findSpot(zi, 2, 1, 1); if (s) { set(s.c, s.r, S_LOW, 0); set(s.c + 1, s.r, S_LOW, 0); markObj(s.c, s.r, 2, 1); L.statics.push({ type: 'log', c: s.c, r: s.r, sortY: s.r * T + 26 }); } }
     if (rng() < 0.55) { const s = findSpot(zi, 3, 1, 1); if (s) { for (let c = s.c; c < s.c + 3; c++) set(c, s.r, S_LOW, 0); markObj(s.c, s.r, 3, 1); L.hoses.push({ c: s.c, r: s.r, ph: rng() * 6 }); } }
-    if (zi < 3 && rng() < 0.6) { const s = findSpot(zi, 3, 1, 1); if (s) { for (let c = s.c; c < s.c + 3; c++) set(c, s.r, S_TALL, 1); markObj(s.c, s.r, 3, 1); L.statics.push({ type: 'hedge', c: s.c, r: s.r, sortY: s.r * T + 28 }); } }
+    if (zi < NZ - 1 && rng() < 0.6) { const s = findSpot(zi, 3, 1, 1); if (s) { for (let c = s.c; c < s.c + 3; c++) set(c, s.r, S_TALL, 1); markObj(s.c, s.r, 3, 1); L.statics.push({ type: 'hedge', c: s.c, r: s.r, sortY: s.r * T + 28 }); } }
   }
   // --- Balls and Jack
-  for (let zi = 0; zi < 3; zi++) { const s = findSpot(zi, 1, 1, 0); if (!s) return null; markObj(s.c, s.r, 1, 1); L.ballSpots.push({ x: s.c * T + 16, y: s.r * T + 16, c: s.c, r: s.r }); }
+  for (let zi = 0; zi < NZ - 1; zi++) { const s = findSpot(zi, 1, 1, 0); if (!s) return null; markObj(s.c, s.r, 1, 1); L.ballSpots.push({ x: s.c * T + 16, y: s.r * T + 16, c: s.c, r: s.r }); }
   {
     let s = null;
     for (let t = 0; t < 60; t++) { const c = findSpot(1, 1, 1, 0); if (c && Math.abs(c.r - L.zones[1].r1) >= 2) { s = c; break; } }
@@ -377,7 +402,7 @@ function tryBuild(seed, rng) {
     L.jackStart = { x: s.c * T + 16, y: s.r * T + 16, c: s.c, r: s.r };
   }
   { // a little flock of chooks
-    const zi = ri(0, 2), n = ri(3, 5); L.chookSpots = [];
+    const zi = ri(0, NZ - 2), n = ri(3, 5); L.chookSpots = [];
     for (let k = 0; k < 40 && L.chookSpots.length < n; k++) { const s = findSpot(zi, 1, 1, 0, 5); if (s) L.chookSpots.push({ x: s.c * T + 16, y: s.r * T + 16 }); }
   }
   // --- Ground blobs
@@ -389,8 +414,8 @@ function tryBuild(seed, rng) {
       if (dx * dx + dy * dy <= rad * rad && L.ground[I(c, r)] === G_GRASS && L.solid[I(c, r)] === 0) L.ground[I(c, r)] = type;
     }
   };
-  for (let zi = 0; zi < 4; zi++) {
-    if (zi < 3) blob(zi, G_MUD, 1.2 + rng() * 0.6);
+  for (let zi = 0; zi < NZ; zi++) {
+    if (zi < NZ - 1) blob(zi, G_MUD, 1.2 + rng() * 0.6);
     const nl = ri(1, 2); for (let n = 0; n < nl; n++) blob(zi, G_LONG, 1.8 + rng() * 1.2);
     if (rng() < 0.45) blob(zi, G_PUDDLE, 0.9);
     if (rng() < 0.35) blob(zi, G_DIRT, 1.6);
@@ -399,7 +424,17 @@ function tryBuild(seed, rng) {
 
   // --- Static drawables
   L.statics.push({ type: 'house', sortY: 4 * T });
-  for (let k = 0; k < 3; k++) L.statics.push({ type: 'fence', row: fr[k], gate: L.gates[k], sortY: fr[k] * T + 28 });
+  // Windy bands (with a windsock on the fence)
+  L.winds = [];
+  { const wz = [ri(1, NZ - 1)], w2 = ri(1, NZ - 1); if (w2 !== wz[0]) wz.push(w2);
+    for (const zi of wz) {
+      const z = L.zones[zi], h = Math.min(z.r1 - z.r0 + 1, ri(4, 7)), r0 = ri(z.r0, z.r1 - h + 1);
+      const w = { zi, x0: T, x1: WORLD_W - T, y0: r0 * T, y1: (r0 + h) * T, dir: rng() < 0.5 ? -1 : 1, str: WIND_MIN + rng() * (WIND_MAX - WIND_MIN), ph: rng() * 6 };
+      L.winds.push(w);
+      const sy = (r0 + Math.floor(h / 2)) * T + 26;
+      L.statics.push({ type: 'sock', w, x: w.dir > 0 ? 24 : WORLD_W - 24, y: sy, sortY: sy });
+    } }
+  for (let k = 0; k < NF; k++) L.statics.push({ type: 'fence', row: fr[k], gate: L.gates[k], sortY: fr[k] * T + 28 });
   L.statics.push({ type: 'fence', row: ROWS - 1, gate: null, sortY: (ROWS - 1) * T + 28 });
   return L;
 }
@@ -422,7 +457,7 @@ function validateLevel(L) {
   const at = (c, r) => reach[I(c, r)] === 1;
   reach[I((L.start.x / T) | 0, (L.start.y / T) | 0)] = 1; flood();
   let ok = true;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < NF; k++) {
     const A = L.switches.find(s => s.gate === k && s.side === 'below');
     if (!A || !at(A.c, A.r)) ok = false;
     L.gates[k].open = true; applyGate(L, L.gates[k]); flood();
@@ -518,6 +553,8 @@ function resolveOverlap(e, prefAngle) {
     if (!overlapsSolid(e, x, y)) { e.x = x; e.y = y; return; }
   }
 }
+function windGust(w) { return w.str * (0.3 + 0.7 * Math.pow(Math.max(0, Math.sin(game.t * 0.75 + w.ph)), 1.5)); }
+function windAt(x, y) { const L = game.level; if (!L || !L.winds) return 0; let wx = 0; for (const w of L.winds) if (x > w.x0 && x < w.x1 && y > w.y0 && y < w.y1) wx += w.dir * windGust(w); return wx; }
 function groundAt(L, x, y) { const c = (x / T) | 0, r = (y / T) | 0; return inB(c, r) ? L.ground[I(c, r)] : G_GRASS; }
 
 /* ============================== GAME STATE ============================== */
@@ -551,7 +588,7 @@ function startYard(seed, retry) {
   chooks = (L.chookSpots || []).map((s, i) => makeChook(s.x, s.y, i));
   clouds = []; for (let i = 0; i < 6; i++) clouds.push({ x: rand(-300, WORLD_W), y: rand(0, WORLD_H), s: rand(0.9, 1.7), v: rand(9, 16) });
   game.camY = clamp(player.y - VIEW_H * 0.6, 0, WORLD_H - VIEW_H);
-  game.state = 'playing'; game.tip = null; game.tipT = 0; game.shake = 0;
+  game.state = 'playing'; game.tip = null; game.tipT = 0; game.shake = 0; game.introT = retry ? 1.8 : 3.2;
   if (!retry) showTip('intro', "Get inside through the back door! Jack isn't mean, he's just VERY excited. Arrows to move, Space to jump (tap again mid-air to double jump).", 9);
 }
 function showTip(id, text, dur = 6) { if (game.tipsShown[id]) return; game.tipsShown[id] = true; game.tip = text; game.tipT = dur; }
@@ -618,6 +655,11 @@ function updatePlayer(p, dt) {
   }
   if (p.spin > 0) { p.spin += dt / 0.4; if (p.spin >= 1) p.spin = 0; }
   moveEntity(p, p.vx * dt, p.vy * dt, false);
+  const wx = windAt(p.x, p.y);
+  if (wx) {
+    const svx = p.vx; moveEntity(p, wx * dt * (p.z > 0 ? WIND_AIR_MULT : 1), 0, false); p.vx = svx;
+    showTip('wind', "It's windy here! Gusts push you around, even more when you're mid-jump. Watch the windsock.", 6);
+  }
   // Animation & footsteps
   const sp = Math.hypot(p.vx, p.vy); p.moving = sp > 8;
   if (p.moving && p.z <= 0) {
@@ -631,7 +673,7 @@ function updatePlayer(p, dt) {
 
 /* ============================== JACK (AI) ============================== */
 function makeJack(x, y) {
-  return { x, y, z: 0, vz: 0, hw: 9, hh: 6, vx: 0, vy: 0, state: 'wander', t: 0, face: 'down', phase: 0, wag: 0, ear: 0, path: null, pathI: 0, repathT: 0, wanderPause: 1, lastSeenX: x, lastSeenY: y, lostT: 0, noticeCD: 3, lungeCD: 0, emote: null, emoteT: 0, ball: null, targetBall: null, poolCD: 4, stuckT: 0, blockedDur: 2.5, dodged: false, bird: null, birdT: 0, crouch: 0, movingT: 0, lvx: 0, lvy: 0, trailT: 0, heartT: 0, failT: 0, playPhase: 'go', lickSide: 1 };
+  return { lockedT: 0, lockLimit: rand(JACK_LOCKOUT_MIN, JACK_LOCKOUT_MAX), lockCheckT: 1, x, y, z: 0, vz: 0, hw: 9, hh: 6, vx: 0, vy: 0, state: 'wander', t: 0, face: 'down', phase: 0, wag: 0, ear: 0, path: null, pathI: 0, repathT: 0, wanderPause: 1, lastSeenX: x, lastSeenY: y, lostT: 0, noticeCD: 3, lungeCD: 0, emote: null, emoteT: 0, ball: null, targetBall: null, poolCD: 4, stuckT: 0, blockedDur: 2.5, dodged: false, bird: null, birdT: 0, crouch: 0, movingT: 0, lvx: 0, lvy: 0, trailT: 0, heartT: 0, failT: 0, playPhase: 'go', lickSide: 1 };
 }
 function jackSetState(j, s) { j.state = s; j.t = 0; j.path = null; j.pathI = 0; j.repathT = 0; j.stuckT = 0; }
 function jackEmote(j, e, dur = 1.2) { j.emote = e; j.emoteT = dur; }
@@ -691,11 +733,34 @@ function tryPoolLure(j, chance) {
   for (const [c, r] of cells) if (jackPathTo(j, c * T + 16, r * T + 16)) { j.poolCD = 15; jackEmote(j, '♥', 1.2); sfx.yip(); showTip('pool', "Jack can't resist the paddling pool! Now's your chance.", 5); return true; }
   jackSetState(j, 'wander'); j.poolCD = 5; return false;
 }
+function zoneOfRow(L, r) { return L.fenceRows.filter(f => f > r).length; }
+function jackBreakOut(j) {
+  const L = game.level, p = player;
+  const zj = zoneOfRow(L, (j.y / T) | 0), zp = zoneOfRow(L, (p.y / T) | 0);
+  if (zj === zp) return;
+  const up = zp > zj, k = up ? zj : zj - 1, g = L.gates[k], side = g.row + (up ? 1 : -1), land = g.row + (up ? -1 : 1);
+  if (Math.random() < JACK_FENCE_JUMP_CHANCE || g.open) {
+    const src = nearestFreeCell(L, j.x, j.y), cols = [];
+    for (let c = 2; c < COLS - 2; c++) if (L.solid[I(c, g.row)] !== S_FREE && jackFree(L, c, side) && jackFree(L, c, land)) cols.push(c);
+    cols.sort((a, b) => Math.abs(a * T + 16 - p.x) - Math.abs(b * T + 16 - p.x));
+    for (const c of cols.slice(0, 10)) {
+      const pth = src && astar(L, src[0], src[1], c, side);
+      if (pth) {
+        if (j.ball) dropBall(j);
+        jackSetState(j, 'toFence'); j.path = pth; j.pathI = 0; j.jumpC = c; j.jumpFrom = side; j.jumpTo = land;
+        jackEmote(j, '!', 1); sfx.barkBurst();
+        showTip('fencejump', "Jack's had enough of being shut out. He's going to jump the fence!", 5);
+        return;
+      }
+    }
+  }
+  if (!g.open) { g.unclipT = 1.3; showTip('popopen', "Jack's been rattling the " + g.color.name + " gate... it's about to give way!", 5); }
+}
 // Jack hears any gate clank and sprints over to check — unless he's already after you.
 function jackHearsGate(g) {
   const j = jack, L = game.level;
   if (!j || game.state !== 'playing') return;
-  if (['chase', 'notice', 'lungeWind', 'lunge', 'recover', 'caught'].includes(j.state)) return;
+  if (['chase', 'notice', 'lungeWind', 'lunge', 'recover', 'caught', 'toFence', 'fenceJump'].includes(j.state)) return;
   const gx = (g.c + 1) * T, gy = g.row * T + 16;
   if (dist(j.x, j.y, gx, gy) > GATE_HEARING_RADIUS) return;
   if (j.ball) dropBall(j);
@@ -729,7 +794,17 @@ function updateJack(j, dt) {
   const d = dist(j.x, j.y, p.x, p.y);
   const sees = d < JACK_SIGHT_RADIUS && lineOfSight(L, j.x, j.y - 6, p.x, p.y - 6);
   const earT = (j.state === 'blocked' || j.state === 'giveup') ? 1 : 0; j.ear += (earT - j.ear) * Math.min(1, dt * 5);
-  const wagSpeeds = { investigate: 24, chase: 22, notice: 26, lungeWind: 28, distracted: 20, fetch: 16, play: 24, wander: 9, blocked: 3, giveup: 0, recover: 6, lunge: 20 };
+  // Shut away from you for too long? He'll jump the fence or rattle the gate open.
+  j.lockCheckT -= dt;
+  if (j.lockCheckT <= 0 && game.state === 'playing') {
+    j.lockCheckT = 0.5;
+    const a = nearestFreeCell(L, j.x, j.y), b = nearestFreeCell(L, p.x, p.y);
+    const locked = !!(a && b) && !astar(L, a[0], a[1], b[0], b[1]);
+    if (!locked) j.lockedT = 0;
+    else if (!['toFence', 'fenceJump', 'lunge', 'recover', 'caught'].includes(j.state)) j.lockedT += 0.5;
+    if (j.lockedT >= j.lockLimit) { j.lockedT = 0; j.lockLimit = rand(JACK_LOCKOUT_MIN, JACK_LOCKOUT_MAX); jackBreakOut(j); }
+  }
+  const wagSpeeds = { toFence: 24, fenceJump: 26, investigate: 24, chase: 22, notice: 26, lungeWind: 28, distracted: 20, fetch: 16, play: 24, wander: 9, blocked: 3, giveup: 0, recover: 6, lunge: 20 };
   j.wag += (wagSpeeds[j.state] ?? 8) * dt;
   if (j.z > 0 || j.vz > 0) { j.vz -= 1200 * dt; j.z += j.vz * dt; if (j.z <= 0) { j.z = 0; j.vz = 0; } }
   if (j.crouch > 0 && j.state !== 'lungeWind') j.crouch = Math.max(0, j.crouch - dt * 6);
@@ -737,7 +812,7 @@ function updateJack(j, dt) {
   switch (j.state) {
     case 'wander': {
       if (sees && j.noticeCD <= 0) {
-        jackSetState(j, 'notice'); jackEmote(j, '!', 0.9); sfx.bark(); j.vz = 170; hearts(j.x, j.y, 34, 2);
+        jackSetState(j, 'notice'); jackEmote(j, '!', 0.9); sfx.barkBurst(); j.vz = 170; hearts(j.x, j.y, 34, 2); floater(j.x, j.y - 64, 'WOOF WOOF!', '#ffe14d', 16, 1);
         j.lastSeenX = p.x; j.lastSeenY = p.y;
         showTip('jack', "Jack's spotted you! When he crouches, JUMP — he'll skid right under you.", 6);
         break;
@@ -823,8 +898,26 @@ function updateJack(j, dt) {
     case 'giveup':
       if (j.t > 1.0) { jackSetState(j, 'wander'); j.noticeCD = JACK_BORED_COOLDOWN; pickWanderTarget(j, true); }
       break;
+    case 'toFence': { // run at the fence...
+      const tx = j.jumpC * T + 16, ty = j.jumpFrom * T + 16;
+      if (j.path && j.pathI < j.path.length && j.t < 10 && j.stuckT < 0.8) {
+        jackFollow(j, JACK_CHASE_SPEED, dt);
+        j.trailT -= dt; if (j.trailT <= 0) { j.trailT = 0.05; dust(j.x, j.y + 2, 1); }
+        j.barkT = (j.barkT ?? 0) - dt; if (j.barkT <= 0) { j.barkT = rand(0.6, 1.1); sfx.excitedBark(); }
+      } else if (dist(j.x, j.y, tx, ty) < 12) { jackSetState(j, 'fenceJump'); j.jx0 = j.x; j.jy0 = j.y; j.jx1 = tx; j.jy1 = j.jumpTo * T + 16; sfx.yip(); dust(j.x, j.y, 6); }
+      else jackSetState(j, 'wander');
+      break;
+    }
+    case 'fenceJump': { // ...and sail over it
+      if (j.t < 0.2) { j.crouch = j.t / 0.2; faceToward(j, j.jx1, j.jy1); break; }
+      const kk = Math.min(1, (j.t - 0.2) / JACK_FENCE_JUMP_TIME); j.crouch = 0;
+      j.x = lerp(j.jx0, j.jx1, kk); j.y = lerp(j.jy0, j.jy1, kk); j.z = Math.sin(kk * Math.PI) * 66; j.vz = 0;
+      jackFace(j, 0, j.jy1 - j.jy0); j.movingT = 0.1; j.phase += dt * 14;
+      if (kk >= 1) { j.z = 0; dust(j.x, j.y, 8); sfx.land(); sfx.barkBurst(); jackSetState(j, 'notice'); jackEmote(j, '!', 0.9); j.lastSeenX = p.x; j.lastSeenY = p.y; floater(j.x, j.y - 64, 'HUP!', '#ffe14d', 16, 1); }
+      break;
+    }
     case 'investigate': { // heard a gate: sprint over and check it out
-      if (sees) { jackSetState(j, 'notice'); jackEmote(j, '!', 0.9); j.lastSeenX = p.x; j.lastSeenY = p.y; sfx.bark(); break; }
+      if (sees) { jackSetState(j, 'notice'); jackEmote(j, '!', 0.9); j.lastSeenX = p.x; j.lastSeenY = p.y; sfx.barkBurst(); floater(j.x, j.y - 64, 'WOOF WOOF!', '#ffe14d', 16, 1); break; }
       const g = j.investGate;
       if (j.path && j.pathI < j.path.length && j.t < 8) {
         jackFollow(j, JACK_INVESTIGATE_SPEED, dt); if (j.stuckT > 0.6) j.path = null;
@@ -892,6 +985,7 @@ function updateBall(b, dt) {
   if (b.state === 'carried') { const m = mouthPos(jack); b.x = m.x; b.y = m.y; b.z = m.z; return; }
   if (b.state === 'ground') return;
   b.vz -= BALL_GRAVITY * dt; b.z += b.vz * dt;
+  if (b.state === 'air') b.vx += windAt(b.x, b.y) * dt * 1.2;
   const nx = b.x + b.vx * dt; if (ballBlocked(b, nx, b.y)) { b.vx = -b.vx * 0.5; sfx.bounce(0.5); } else b.x = nx;
   const ny = b.y + b.vy * dt; if (ballBlocked(b, b.x, ny)) { b.vy = -b.vy * 0.5; } else b.y = ny;
   if (b.z <= 0) {
@@ -981,6 +1075,13 @@ function updateWorldLife(dt) {
   for (const b of birds) updateBird(b, dt);
   birds = birds.filter(b => b.x > -90 && b.x < WORLD_W + 90 && b.y > -90 && b.y < WORLD_H + 90 && !(b.state !== 'ground' && b.t > 30));
   if (player && jack) for (const c of chooks) updateChook(c, dt);
+  const WL = game.level;
+  if (WL && WL.winds) for (const w of WL.winds) {
+    if (w.y1 < game.camY - 20 || w.y0 > game.camY + VIEW_H + 20) continue;
+    const gst = windGust(w) / w.str, ya = Math.max(w.y0, game.camY), yb = Math.min(w.y1, game.camY + VIEW_H);
+    if (Math.random() < dt * 45 * gst) addP({ type: 'wind', x: rand(0, WORLD_W), y: rand(ya, yb), z: rand(4, 50), vx: w.dir * (220 + gst * 180), life: rand(0.35, 0.6), size: rand(16, 34), wdir: w.dir });
+    if (Math.random() < dt * 4 * gst) addP({ type: 'leaf', x: w.dir > 0 ? rand(0, 200) : rand(WORLD_W - 200, WORLD_W), y: rand(ya, yb), z: rand(10, 40), vx: w.dir * rand(80, 160), vz: rand(-10, 20), g: 20, life: 2, size: 3, vr: rand(-8, 8), color: pick(['#8bc34a', '#c2a14a', '#6d9c3a']) });
+  }
   for (const b of butterflies) {
     b.t += dt; b.flap += dt * 22;
     if (player && dist(b.x, b.y, player.x, player.y) < 45) { b.ax += (b.x - player.x) * dt; b.ay += (b.y - player.y) * dt; }
@@ -992,6 +1093,7 @@ function updateParticles(dt) {
   for (const p of particles) {
     p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; p.rot += p.vr * dt;
     if (p.drag) { p.vx *= 1 - Math.min(1, dt * p.drag); p.vy *= 1 - Math.min(1, dt * p.drag); }
+    if (p.type === 'leaf' || p.type === 'feather' || p.type === 'dust') p.vx += windAt(p.x, p.y) * dt * 1.5;
     if (p.z < 0 && p.type !== 'heart') { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; p.vy *= 0.6; }
   }
   particles = particles.filter(p => p.life > 0);
@@ -1124,6 +1226,7 @@ function updatePlaying(dt) {
   if (pressed.KeyR) { retryYard(); return; }
   if (pressed.KeyN) { newYard(); return; }
   game.time += dt;
+  if (game.introT > 0) game.introT -= dt;
   updatePlayer(player, dt);
   if (pressed.KeyX) throwBall();
   updateGatesSwitchesNPCs(dt);
@@ -1226,6 +1329,7 @@ function renderGround(L) {
     if (s.type === 'hedge') { rr(g, s.c * T + 4, s.r * T + 24, 96, 12, 6); g.fill(); }
     if (s.type === 'pool') { g.beginPath(); g.ellipse((s.c + 1) * T + 6, (s.r + 1) * T + 14, 32, 20, 0, 0, 7); g.fill(); }
     if (s.type === 'barrow' || s.type === 'log') { g.beginPath(); g.ellipse(s.c * T + (s.type === 'log' ? 34 : 18), s.r * T + 27, s.type === 'log' ? 30 : 13, 5, 0, 0, 7); g.fill(); }
+    if (s.type === 'vfence') { g.fillRect(s.c * T + 22, s.r0 * T - 10, 7, (s.r1 - s.r0 + 1) * T + 10); }
     if (s.type === 'ute') { rr(g, s.c * T + 8, s.r * T + 50, 156, 14, 7); g.fill(); }
     if (s.type === 'tractor') { g.beginPath(); g.ellipse(s.c * T + 52, s.r * T + 60, 48, 8, 0, 0, 7); g.fill(); }
     if (s.type === 'mower') { g.beginPath(); g.ellipse(s.c * T + 34, s.r * T + 59, 32, 7, 0, 0, 7); g.fill(); }
@@ -1535,6 +1639,26 @@ function drawFenceRow(o) {
   }
   if (g) { if (g.lowC !== undefined) drawPicket(g.lowC * T, (g.lowC + 3) * T, base); drawGate(g, base); }
 }
+function drawVFence(o) {
+  const x = o.c * T + 10, top = o.r0 * T - 40, bot = o.r1 * T + 28, face = bot - 40;
+  ctx.fillStyle = '#c7a57d'; ctx.fillRect(x, top, 12, face - top);
+  ctx.fillStyle = '#dcc199'; ctx.fillRect(x, top, 4, face - top);
+  ctx.strokeStyle = 'rgba(80,55,35,0.45)'; ctx.lineWidth = 1;
+  for (let y = Math.ceil(top / 8) * 8; y < face; y += 8) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12, y); ctx.stroke(); }
+  ctx.lineWidth = 2.5; ctx.strokeStyle = OL; ctx.strokeRect(x, top, 12, face - top);
+  rr(ctx, x - 1, face, 14, bot - face, 2); fs('#b08a62');
+}
+function drawSock(o) {
+  const w = o.w, x = o.x, base = o.y, gst = windGust(w) / w.str, t = game.t;
+  ctx.lineWidth = 2.5; ctx.strokeStyle = OL; ctx.lineJoin = 'round';
+  rr(ctx, x - 2, base - 58, 4, 60, 2); fs('#b8c0c8');
+  ctx.save(); ctx.translate(x, base - 55); ctx.scale(w.dir, 1); ctx.rotate((1 - gst) * 1.15 + Math.sin(t * 9) * 0.06 * gst);
+  for (let i = 0; i < 4; i++) {
+    const x0 = i * 8, r0 = 7 - i * 1.2, r1 = 7 - (i + 1) * 1.2, wv = Math.sin(t * 12 + i) * gst * 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, -r0 + wv); ctx.lineTo(x0 + 8, -r1 + wv); ctx.lineTo(x0 + 8, r1 + wv); ctx.lineTo(x0, r0 + wv); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ff7a1a');
+  }
+  ctx.restore();
+}
 function drawSideFences(cam) {
   const y0 = Math.max(4 * T - 30, cam - 10), y1 = Math.min(WORLD_H, cam + VIEW_H + 10);
   for (const x of [11, WORLD_W - 23]) {
@@ -1729,6 +1853,7 @@ function drawParticle(p) {
     case 'confetti': ctx.globalAlpha = Math.min(1, a * 2); ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); ctx.restore(); break;
     case 'puff': ctx.globalAlpha = a * 0.9; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(43,34,51,0.4)'; ctx.lineWidth = 1.2; circ(ctx, x, y, p.size * (1 + (1 - a))); ctx.fill(); ctx.stroke(); break;
     case 'leaf': case 'feather': ctx.globalAlpha = a; ctx.fillStyle = p.color; ell(ctx, x, y, p.size, p.size * 0.45, p.rot); ctx.fill(); break;
+    case 'wind': ctx.globalAlpha = Math.sin(a * Math.PI) * 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - p.wdir * p.size * 0.5, y - 3, x - p.wdir * p.size, y); ctx.stroke(); break;
     case 'zzz': ctx.globalAlpha = a; txt('z', x, y, p.size * (1 + (1 - a) * 0.5), '#fff', 'center', OL, 2.5); break;
   }
   ctx.globalAlpha = 1;
@@ -1896,12 +2021,12 @@ function drawWorld() {
   ctx.lineCap = 'round';
   for (const pass of [0, 1]) {
     ctx.strokeStyle = pass ? '#7fd25a' : '#3e8f2d'; ctx.lineWidth = 2; ctx.beginPath();
-    for (const b of L.longBlades) { if (b.y < yMin || b.y > yMax || b.d !== !!pass) continue; const near = player && dist(b.x, b.y, player.x, player.y) < 22 ? (b.x < player.x ? -5 : 5) : 0; const sw = Math.sin(t * 2.2 + b.x * 0.05 + b.ph) * 2.2 + near; ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(b.x + sw * 0.3, b.y - b.h * 0.6, b.x + sw, b.y - b.h); }
+    for (const b of L.longBlades) { if (b.y < yMin || b.y > yMax || b.d !== !!pass) continue; const near = player && dist(b.x, b.y, player.x, player.y) < 22 ? (b.x < player.x ? -5 : 5) : 0; const sw = Math.sin(t * 2.2 + b.x * 0.05 + b.ph) * 2.2 + near + windAt(b.x, b.y) * 0.1; ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(b.x + sw * 0.3, b.y - b.h * 0.6, b.x + sw, b.y - b.h); }
     ctx.stroke();
   }
   for (const f of L.flowers) {
     if (f.y < yMin || f.y > yMax) continue;
-    const sw = Math.sin(t * 2 + f.ph) * 1.5;
+    const sw = Math.sin(t * 2 + f.ph) * 1.5 + windAt(f.x, f.y) * 0.05;
     ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(f.x, f.y + 4); ctx.lineTo(f.x + sw, f.y - 4); ctx.stroke();
     ctx.fillStyle = f.col; for (let k = 0; k < 5; k++) { const a = k * 1.256 + f.ph; circ(ctx, f.x + sw + Math.cos(a) * f.s, f.y - 4 + Math.sin(a) * f.s, f.s * 0.75); ctx.fill(); }
     ctx.fillStyle = '#ffcc1a'; circ(ctx, f.x + sw, f.y - 4, f.s * 0.55); ctx.fill();
@@ -1922,7 +2047,7 @@ function drawWorld() {
   for (const b of balls) if (b.state !== 'carried') list.push({ type: 'ball', ref: b, sortY: b.y });
   for (const b of birds) if (b.state === 'ground' || b.state === 'display') list.push({ type: 'bird', ref: b, sortY: b.y });
   for (const c of chooks) list.push({ type: 'chook', ref: c, sortY: c.y });
-  if (jack) list.push({ type: 'jack', sortY: jack.y });
+  if (jack) list.push({ type: 'jack', sortY: jack.y + (jack.state === 'fenceJump' ? 40 : 0) });
   if (player) list.push({ type: 'player', sortY: player.y + (game.state === 'caught' ? -2 : 0) });
   list.sort((a, b) => a.sortY - b.sortY);
   for (const o of list) {
@@ -1939,6 +2064,8 @@ function drawWorld() {
       case 'switch': drawSwitch(o.ref); break;
       case 'neighbour': drawNeighbour(o.ref); break;
       case 'chook': drawChook(o.ref); break;
+      case 'vfence': drawVFence(o); break;
+      case 'sock': drawSock(o); break;
       case 'ute': drawUte(o); break;
       case 'tractor': drawTractor(o); break;
       case 'mower': drawMower(o); break;
@@ -2003,32 +2130,50 @@ function drawHUD() {
   rr(ctx, 10, 10, 290, 64, 14); fs('rgba(255,255,255,0.88)');
   txt('TOYS', 20, 28, 12, OL, 'left', null);
   if (game.skills.ball) for (let i = 0; i < BALL_MAX; i++) toyIcon(82 + i * 22, 28, i < game.balls);
-  else { for (let i = 0; i < BALL_MAX; i++) toyIcon(82 + i * 22, 28, false); txt(game.balls ? '×' + game.balls + ' (can\'t throw yet)' : 'visit the neighbour', 160, 28, 11, '#7a6f80', 'left', null); }
+  else { for (let i = 0; i < BALL_MAX; i++) toyIcon(82 + i * 22, 28, false); txt(game.balls ? '×' + game.balls + ' (Can\'t throw yet)' : 'Visit the neighbour', 160, 28, 11, '#7a6f80', 'left', null); }
   txt('PUFF', 20, 54, 12, OL, 'left', null);
   if (game.skills.sprint) {
     const w = 150, f = player.stamina / STAMINA_MAX;
     rr(ctx, 70, 46, w, 15, 7); fs('#e6e0ea'); ctx.save(); rr(ctx, 70, 46, w, 15, 7); ctx.clip();
     ctx.fillStyle = player.exhausted ? '#ff6b6b' : f > 0.5 ? '#41d97a' : '#ffc83a'; ctx.fillRect(70, 46, w * f, 15); ctx.restore(); rr(ctx, 70, 46, w, 15, 7); ctx.lineWidth = 2.5; ctx.stroke();
     if (player.sprinting) txt('SPRINT!', 145, 54, 10, '#fff', 'center', OL, 2.5);
-  } else txt('neighbour can teach sprint', 70, 54, 11, '#7a6f80', 'left', null);
+  } else txt('Neighbour can teach sprint', 70, 54, 11, '#7a6f80', 'left', null);
   rr(ctx, VIEW_W / 2 - 120, 10, 240, 40, 14); fs('rgba(255,255,255,0.88)');
   txt('Attempt ' + game.attempts, VIEW_W / 2 - 58, 30, 16, OL, 'center', null);
   txt('⏱ ' + fmtTime(game.time), VIEW_W / 2 + 62, 30, 16, OL, 'center', null);
   uiButton(VIEW_W - 104, 12, 42, 40, '', () => Sound.setMuted(!Sound.muted), { icon: speakerIcon, color: '#ffffff', hover: '#f1ecff' });
   uiButton(VIEW_W - 54, 12, 42, 40, '', () => { if (game.state === 'playing') game.state = 'paused'; }, { color: '#ffffff', hover: '#f1ecff', icon: (x, y) => { ctx.fillStyle = OL; ctx.fillRect(x - 7, y - 9, 5, 18); ctx.fillRect(x + 2, y - 9, 5, 18); } });
   if (game.tip && game.tipT > 0 && game.state === 'playing') {
-    const a = clamp(game.tipT / 0.5, 0, 1); ctx.globalAlpha = a;
-    ctx.font = `bold 16px ${FONT}`;
+    // Side panel on the opposite side of the screen from the player, so it never covers them
+    const W = 330, a = clamp(game.tipT / 0.5, 0, 1);
+    if (player.x > VIEW_W / 2 + 70) game.tipSide = 'left'; else if (player.x < VIEW_W / 2 - 70) game.tipSide = 'right';
+    const left = (game.tipSide || 'right') === 'left';
+    ctx.font = `bold 15px ${FONT}`;
     const words = game.tip.split(' '), lines = []; let cur = '';
-    for (const w of words) { const test = cur ? cur + ' ' + w : w; if (ctx.measureText(test).width > 640) { lines.push(cur); cur = w; } else cur = test; }
+    for (const w of words) { const test = cur ? cur + ' ' + w : w; if (ctx.measureText(test).width > W - 58) { lines.push(cur); cur = w; } else cur = test; }
     lines.push(cur);
-    const h = lines.length * 22 + 20, y = VIEW_H - h - 16;
-    ctx.lineWidth = 3; ctx.strokeStyle = OL; rr(ctx, VIEW_W / 2 - 350, y, 700, h, 14); fs('rgba(43,34,51,0.86)');
-    ctx.fillStyle = '#ffe14d'; circ(ctx, VIEW_W / 2 - 326, y + 22, 10); ctx.fill(); txt('i', VIEW_W / 2 - 326, y + 22, 14, OL, 'center', null);
-    ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    lines.forEach((l, i) => ctx.fillText(l, VIEW_W / 2 - 306, y + 21 + i * 22));
+    const h = lines.length * 20 + 20, x = left ? 12 : VIEW_W - W - 12, y = 84;
+    const psy = player.y - game.camY;
+    const over = player.x > x - 24 && player.x < x + W + 24 && psy > y - 10 && psy < y + h + 60;
+    ctx.globalAlpha = a * (over ? 0.3 : 1);
+    ctx.lineWidth = 3; ctx.strokeStyle = OL; rr(ctx, x, y, W, h, 14); fs('rgba(43,34,51,0.88)');
+    ctx.fillStyle = '#ffe14d'; circ(ctx, x + 22, y + 21, 10); ctx.fill(); txt('i', x + 22, y + 21, 14, OL, 'center', null);
+    ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    lines.forEach((l, k) => ctx.fillText(l, x + 42, y + 20 + k * 20));
     ctx.globalAlpha = 1;
   }
+}
+function drawIntro() { // spotlight + "YOU!" arrow so you can find yourself at the start
+  const a = clamp(game.introT / 0.8, 0, 1), px = player.x, py = player.y - game.camY - 18;
+  const g = ctx.createRadialGradient(px, py, 55, px, py, 150);
+  g.addColorStop(0, 'rgba(15,10,25,0)'); g.addColorStop(1, `rgba(15,10,25,${0.62 * a})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.globalAlpha = a;
+  const pr = 40 + Math.sin(game.t * 6) * 4; ctx.lineWidth = 4; ctx.strokeStyle = '#ffe14d'; ell(ctx, px, py + 18, pr, pr * 0.45); ctx.stroke();
+  const by = py - 62 + Math.sin(game.t * 7) * 5;
+  txt('YOU!', px, by - 18, 24, '#ffe14d');
+  ctx.beginPath(); ctx.moveTo(px - 10, by); ctx.lineTo(px + 10, by); ctx.lineTo(px, by + 13); ctx.closePath(); ctx.fillStyle = '#ffe14d'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OL; ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 function panel(x, y, w, h) { ctx.lineWidth = 4; ctx.strokeStyle = OL; rr(ctx, x, y + 6, w, h, 20); ctx.fillStyle = 'rgba(43,34,51,0.5)'; ctx.fill(); rr(ctx, x, y, w, h, 20); fs('#fffaf0'); }
 function drawPause() {
@@ -2038,11 +2183,11 @@ function drawPause() {
   txt('Yard seed: #' + game.seed, VIEW_W / 2, 204, 18, OL, 'center', null);
   const bx = VIEW_W / 2 - 140;
   uiButton(bx, 232, 280, 48, 'Resume (P)', () => game.state = 'playing', { color: '#7ee08f' });
-  uiButton(bx, 292, 280, 48, 'Restart yard (R)', retryYard);
-  uiButton(bx, 352, 280, 48, 'New yard (N)', newYard);
-  uiButton(bx, 412, 135, 44, Sound.muted ? 'Sound: off' : 'Sound: on', () => Sound.setMuted(!Sound.muted), { size: 17, color: '#cfe3ff' });
-  uiButton(bx + 145, 412, 135, 44, 'Title', () => { game.state = 'title'; }, { size: 17, color: '#ffc9d9' });
-  txt('M mutes · Esc/P resumes', VIEW_W / 2, 490, 14, '#7a6f80', 'center', null);
+  uiButton(bx, 292, 280, 48, 'Restart Yard (R)', retryYard);
+  uiButton(bx, 352, 280, 48, 'New Yard (N)', newYard);
+  uiButton(bx, 412, 135, 44, Sound.muted ? 'Sound Off' : 'Sound On', () => Sound.setMuted(!Sound.muted), { size: 17, color: '#cfe3ff' });
+  uiButton(bx + 145, 412, 135, 44, 'Title Screen', () => { game.state = 'title'; }, { size: 17, color: '#ffc9d9' });
+  txt('M Mutes  ·  Esc / P Resumes', VIEW_W / 2, 490, 14, '#7a6f80', 'center', null);
 }
 function drawCaught() {
   const t = game.caughtT, s = t < 0.35 ? 0.4 + t / 0.35 * 0.75 : 1.15 - Math.min(0.15, (t - 0.35) * 0.6);
@@ -2052,8 +2197,8 @@ function drawCaught() {
   ctx.restore();
   txt('He just wanted to say hello!', VIEW_W / 2, 205, 20, '#fff');
   if (t > 0.7) {
-    uiButton(VIEW_W / 2 - 230, 236, 220, 56, 'Try again (R)', retryYard, { color: '#7ee08f' });
-    uiButton(VIEW_W / 2 + 10, 236, 220, 56, 'New yard (N)', newYard);
+    uiButton(VIEW_W / 2 - 230, 236, 220, 56, 'Try Again (R)', retryYard, { color: '#7ee08f' });
+    uiButton(VIEW_W / 2 + 10, 236, 220, 56, 'New Yard (N)', newYard);
   }
 }
 function drawWon() {
@@ -2066,9 +2211,9 @@ function drawWon() {
   txt('Time  ' + fmtTime(game.time), VIEW_W / 2, 262, 26, OL, 'center', null);
   txt('Attempts  ' + game.attempts, VIEW_W / 2, 298, 26, OL, 'center', null);
   txt('Yard #' + game.seed, VIEW_W / 2, 330, 15, '#7a6f80', 'center', null);
-  uiButton(VIEW_W / 2 - 210, 360, 200, 50, 'Same yard (R)', () => startGame(game.seed), { size: 19, color: '#cfe3ff' });
-  uiButton(VIEW_W / 2 + 10, 360, 200, 50, 'New yard (N)', newYard, { size: 19, color: '#7ee08f' });
-  uiButton(VIEW_W / 2 - 80, 424, 160, 44, 'Title', () => { game.state = 'title'; }, { size: 18, color: '#ffc9d9' });
+  uiButton(VIEW_W / 2 - 210, 360, 200, 50, 'Same Yard (R)', () => startGame(game.seed), { size: 19, color: '#cfe3ff' });
+  uiButton(VIEW_W / 2 + 10, 360, 200, 50, 'New Yard (N)', newYard, { size: 19, color: '#7ee08f' });
+  uiButton(VIEW_W / 2 - 80, 424, 160, 44, 'Title Screen', () => { game.state = 'title'; }, { size: 18, color: '#ffc9d9' });
   ctx.globalAlpha = 1;
 }
 
@@ -2119,8 +2264,8 @@ function drawTitle() {
   uiButton(560, 404, 280, 62, 'PLAY!', () => startGame(randomSeed()), { size: 32, color: '#7ee08f', hover: '#a8f5b5' });
   // Controls
   ctx.lineWidth = 3; ctx.strokeStyle = OL; rr(ctx, 60, 488, 840, 136, 16); fs('rgba(43,34,51,0.82)');
-  const c1 = [['Arrows', 'move'], ['Space', 'jump · again in mid-air to double jump'], ['Shift', 'sprint (once learned)'], ['X', 'throw a tug toy (once learned)']];
-  const c2 = [['E / bump', 'talk & press buttons'], ['R / N', 'restart yard / new yard'], ['P / Esc', 'pause'], ['M', 'mute']];
+  const c1 = [['Arrows', 'Move'], ['Space', 'Jump (tap again mid-air to double jump)'], ['Shift', 'Sprint (once learned)'], ['X', 'Throw a tug toy (once learned)']];
+  const c2 = [['E / Walk Into', 'Talk & press buttons'], ['R / N', 'Restart Yard / New Yard'], ['P / Esc', 'Pause'], ['M', 'Mute']];
   ctx.textBaseline = 'middle';
   for (const [col, x0] of [[c1, 84], [c2, 520]]) col.forEach(([k, d], i) => {
     const y = 513 + i * 28; ctx.font = `900 15px ${FONT}`; const kw = ctx.measureText(k).width + 16;
@@ -2129,7 +2274,7 @@ function drawTitle() {
     ctx.font = `bold 15px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(d, x0 + kw + 10, y + 1);
   });
   uiButton(VIEW_W - 60, 14, 46, 42, '', () => Sound.setMuted(!Sound.muted), { icon: speakerIcon, color: '#ffffff', hover: '#f1ecff' });
-  txt('Enter / Space to play  ·  ← → to choose', 700, 474, 13, '#fff', 'center', OL, 3);
+  txt('Enter / Space to Play  ·  ← → to Choose', 700, 474, 13, '#fff', 'center', OL, 3);
 }
 
 /* ============================== MAIN LOOP ============================== */
@@ -2150,7 +2295,9 @@ function render() {
   uiButtons = [];
   ctx.fillStyle = '#6ebe47'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   if (game.state === 'title') { drawTitle(); return; }
-  drawWorld(); drawHUD();
+  drawWorld();
+  if (game.state === 'playing' && game.introT > 0) drawIntro();
+  drawHUD();
   if (game.state === 'paused') drawPause();
   if (game.state === 'caught') drawCaught();
   if (game.state === 'won') drawWon();
