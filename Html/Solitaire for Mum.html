@@ -32,23 +32,12 @@ body.theme-green  { --felt1: #2f8150; --felt2: #1a5232; }
 body.theme-blue   { --felt1: #2b5f9e; --felt2: #15335f; }
 body.theme-burgundy { --felt1: #8a2a3d; --felt2: #4f1421; }
 body.theme-teal   { --felt1: #3f938d; --felt2: #215b57; }
-body.theme-wood   { --felt1: #2f7a4b; --felt2: #1b4f31; }
 
 #app { position: fixed; inset: 0; display: flex; }
-body.theme-wood #app {
-  background:
-    repeating-linear-gradient(97deg, rgba(0,0,0,.08) 0 3px, rgba(255,255,255,.03) 3px 9px, rgba(0,0,0,.05) 9px 15px),
-    repeating-linear-gradient(90deg, rgba(60,30,10,.25) 0 1px, transparent 1px 38px),
-    linear-gradient(180deg, #8a5a33, #6b4223 60%, #5a361c);
-}
 #tableWrap { flex: 1; position: relative; min-width: 0; }
 #table {
   position: absolute; inset: 0; overflow: hidden; touch-action: none;
   background: var(--noise), radial-gradient(ellipse at 50% 35%, var(--felt1) 0%, var(--felt2) 100%);
-}
-body.theme-wood #table {
-  inset: 16px 8px 16px 16px; border-radius: 22px;
-  box-shadow: inset 0 0 0 3px rgba(0,0,0,.28), inset 0 8px 36px rgba(0,0,0,.5), 0 1px 0 3px rgba(255,220,170,.18);
 }
 
 /* =====================================================================
@@ -61,7 +50,6 @@ body.theme-wood #table {
   background: linear-gradient(180deg, rgba(0,0,0,.30), rgba(0,0,0,.16));
   border-left: 1px solid rgba(255,255,255,.12);
 }
-body.theme-wood #side { background: linear-gradient(180deg, rgba(40,20,5,.35), rgba(40,20,5,.15)); border-left: none; }
 .brand {
   font-family: Georgia, "Times New Roman", serif; font-size: 1.75rem; font-weight: 700;
   text-align: center; letter-spacing: .02em; color: #fff4d6;
@@ -248,9 +236,13 @@ body.hc .slot { border-color: rgba(255,255,255,.7); color: rgba(255,255,255,.6);
   font: inherit; font-size: 1rem; font-weight: 700; color: #3b2b12; background: #fff; border: 3px solid #e1d6bd; border-radius: .9rem;
   padding: .4rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 5.6rem;
 }
+.choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: .5rem; }
+.choice { width: auto; min-width: 0; height: 100%; margin: 0; padding: .4rem .15rem; justify-content: space-between; text-align: center; line-height: 1.15; }
+.choice .sw, .choice .bk { width: 2.9rem; height: 4.06rem; max-width: 100%; border-radius: .35rem; }
+body.phone.portrait .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .choice.sel { border-color: #2f7a4b; box-shadow: 0 0 0 3px rgba(47,122,75,.25); }
-.choice .sw { width: 4.6rem; height: 3rem; border-radius: .5rem; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
-.choice .bk { width: 2.9rem; height: 4.06rem; border-radius: .35rem; background-size: 100% 100%; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.choice .sw { box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.choice .bk { background-size: 100% 100%; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .tinput {
   font: inherit; font-size: 1.2rem; padding: .5rem .7rem; border-radius: .7rem; border: 2px solid #c9b48a; width: 12rem; color: #2f2a24; background: #fff;
   -webkit-user-select: text; user-select: text;
@@ -850,7 +842,7 @@ body.phone.landscape #version { right: calc(132px + env(safe-area-inset-right));
     const saved = store.get(KEY.settings, {}) || {};
     const s = Object.assign({}, DEFAULTS, saved);
     if (s.draw !== 1 && s.draw !== 3) s.draw = 1;
-    if (!['green', 'blue', 'burgundy', 'teal', 'wood'].includes(s.theme)) s.theme = 'green';
+    if (!['green', 'blue', 'burgundy', 'teal'].includes(s.theme)) s.theme = 'green';
     if (!BACKS[s.back]) s.back = 'blue';
     if (typeof s.player !== 'string') s.player = 'Mum';
     if (!Array.isArray(s.players)) s.players = [];
@@ -2042,7 +2034,7 @@ body.phone.landscape #version { right: calc(132px + env(safe-area-inset-right));
     const drawBefore = S.draw, winBefore = S.winnable, friendlyBefore = S.friendly;
     const mainBefore = S.player, playerBefore = currentPlayer;
     let restartAfter = false; // set when hints are switched off mid-game
-    const themes = [['green', 'Classic green', '#2f8150', '#1a5232'], ['blue', 'Deep blue', '#2b5f9e', '#15335f'], ['burgundy', 'Burgundy', '#8a2a3d', '#4f1421'], ['teal', 'Soft teal', '#3f938d', '#215b57'], ['wood', 'Wood and felt', '#2f7a4b', '#8a5a33']];
+    const themes = [['green', 'Classic green', '#2f8150', '#1a5232'], ['blue', 'Deep blue', '#2b5f9e', '#15335f'], ['burgundy', 'Burgundy', '#8a2a3d', '#4f1421'], ['teal', 'Soft teal', '#3f938d', '#215b57']];
     const html = `<div class="shead"><div><h2>Settings</h2><div class="subtitle">Changes are saved straight away.</div></div><button class="mbtn primary" id="sDone">Done</button></div>
       <div class="sgrid">
         <div class="sgroup">
@@ -2060,7 +2052,7 @@ body.phone.landscape #version { right: calc(132px + env(safe-area-inset-right));
         </div>
         <div class="sgroup">
           <h3>Table colour</h3>
-          <div class="choices">${themes.map(t => `<button class="choice ${S.theme === t[0] ? 'sel' : ''}" data-theme="${t[0]}"><span class="sw" style="background:${t[0] === 'wood' ? `radial-gradient(circle, ${t[2]} 45%, ${t[3]} 47%)` : `radial-gradient(circle at 50% 35%, ${t[2]}, ${t[3]})`}"></span>${t[1]}</button>`).join('')}</div>
+          <div class="choices">${themes.map(t => `<button class="choice ${S.theme === t[0] ? 'sel' : ''}" data-theme="${t[0]}"><span class="sw" style="background:linear-gradient(160deg, ${t[2]}, ${t[3]})"></span>${t[1]}</button>`).join('')}</div>
           <h3 style="margin-top:.8rem">Card back</h3>
           <div class="choices">${Object.keys(BACKS).map(k => `<button class="choice ${S.back === k ? 'sel' : ''}" data-back="${k}"><span class="bk" style="background-image:url(&quot;${svgURL(BACKS[k].svg())}&quot;)"></span>${BACKS[k].name}</button>`).join('')}</div>
           <div class="srow" style="margin-top:.4rem"><span>High contrast and extra-large text</span>${toggleHTML('sHC', S.hc)}</div>
@@ -2208,6 +2200,6 @@ body.phone.landscape #version { right: calc(132px + env(safe-area-inset-right));
 })();
 </script>
 <!-- VERSION: 0.yymmdd. Change it to today's date with every update. -->
-<div id="version">v0.261227.3</div>
+<div id="version">v0.261227.4</div>
 </body>
 </html>
