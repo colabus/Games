@@ -56,8 +56,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .seg [aria-pressed=true]{background:#2f7d3a;color:#fff}
 .pick button{font:800 26px/1 Figtree,system-ui,sans-serif;width:52px;min-height:48px;padding:0 0 4px;border-radius:12px;background:#2f7d3a;box-shadow:none}.pick button:active{transform:none;opacity:.8}
 .done{display:block;width:100%;margin-top:22px}
-#list{list-style:none;margin:14px 0 0;padding:0}#list li{display:grid;grid-template-columns:22px max-content 1fr;gap:2px 8px;align-items:baseline;padding:9px 10px;border-radius:12px}#list li.new{background:#f3c64a66}#list b{font:400 22px/1.1 "Bowlby One",Impact,sans-serif}#list b{white-space:nowrap}#list{text-align:left}#list span{white-space:pre-line;font-size:14px;text-align:right}#list span:first-child{text-align:left}#list .none{display:block}
-@media(orientation:landscape) and (max-height:520px){.sheet>div{width:min(620px,100%);padding:8px 18px 14px;border-width:11px;text-align:left}.sheet h2{font-size:24px;line-height:46px;margin:0 0 8px}.done{position:absolute;right:16px;top:8px;width:auto;margin:0;min-height:42px;padding:9px 26px 11px;font-size:18px}#opts>div{display:grid;grid-template-columns:78px 1fr;gap:8px 12px;align-items:center}#opts h2,#opts .done{grid-column:1/3}#opts h2{margin:0}#opts h3{margin:0}#opts .pick b{text-align:center}#opts p{grid-column:2;margin:-3px 0 2px}#title h1{top:max(14%,66px)}#list{margin-top:8px}#list li{padding:4px 10px}#count{padding-top:14vh}.pair{margin-top:12px;grid-column:2}}
+#list{list-style:none;margin:14px 0 0;padding:0}#list li{display:grid;grid-template-columns:22px max-content 1fr;gap:2px 8px;align-items:baseline;padding:9px 10px;border-radius:12px}#list li.new{background:#f3c64a66}#list b{font:400 22px/1.1 "Bowlby One",Impact,sans-serif}#list b{white-space:nowrap}#list{text-align:left}#list small{display:block;font:600 14px/1.3 Figtree,system-ui,sans-serif}#list span{white-space:pre;line-height:1.3;font-size:14px;text-align:right}#list span:first-child{text-align:left}#list .none{display:block}
+@media(orientation:landscape) and (max-height:520px){.sheet>div{width:min(620px,100%);padding:8px 18px 14px;border-width:11px;text-align:left}.sheet h2{font-size:24px;line-height:46px;margin:0 0 8px}.done{position:absolute;right:16px;top:8px;width:auto;margin:0;min-height:42px;padding:9px 26px 11px;font-size:18px}#opts>div{display:grid;grid-template-columns:78px 1fr;gap:8px 12px;align-items:center}#opts h2,#opts .done{grid-column:1/3}#opts h2{margin:0}#opts h3{margin:0}#opts .pick b{text-align:center}#opts p{grid-column:2;margin:-3px 0 2px}#title h1{top:max(14%,66px)}#list{margin-top:8px}#list li{padding:4px 10px}#list span{white-space:nowrap}#list small{display:inline;margin-left:10px}#count{padding-top:14vh}.pair{margin-top:12px;grid-column:2}}
 #ver{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));font-size:13px;color:#fff;text-shadow:0 1px 3px #0b2412,0 0 2px #0b2412;pointer-events:none}
 </style></head><body>
 <div id="stage">
@@ -83,7 +83,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 </div>
 <script>
 {
-const VERSION='0.261228.5';   // 0.YYMMDD, then .1, .2 ... for more versions on the same day
+const VERSION='0.261228.6';   // 0.YYMMDD, then .1, .2 ... for more versions on the same day
 /* ---------- things to tweak ---------- */
 const START_SPEED=285, TOP_SPEED=600, SPEED_UP=5.5, EASY_TOP=430;   // world units per second (and gained per second)
 const JUMP_HEIGHT=150, JUMP_TIME=.86;                 // how high, how long
@@ -156,6 +156,7 @@ const R=(fill,x,y,w,h,r=0)=>{g.fillStyle=T(fill);g.beginPath();g.roundRect(x,y,w
 const at=(x,y,r,fn)=>{g.save();g.translate(x,y);if(r)g.rotate(r);fn();g.restore()};
 /* scenery that never moves is painted once and kept as a picture. It's repainted a few at a time as the light changes,
    skipped when off screen, and thrown away when it hasn't been seen for a while. The box is where fn paints, in local units */
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const stills=new Map();let frameNo=0,redo=0;
 function still(key,x,y,w,h,fn){
  if(g!==G2)return fn();
@@ -731,6 +732,21 @@ function drawToy(){if(!S.toy)return;const x=S.toy.x-S.dist,y=G-TOY_Y+Math.sin(S.
  at(x,y,0,()=>toy(Math.sin(S.t*1.6)*.7))}
 const BONE='M-10-3.500A5 5 0 1 0-16 0A5 5 0 1 0-10 3.500H10A5 5 0 1 0 16 0A5 5 0 1 0 10-3.500Z';
 function boneAt(x,y,k,full=1){at(x,y,0,()=>{g.scale(k,k);L('!#17303a',5,BONE);P('!#8fa3a8',BONE);if(full>0){g.save();g.beginPath();g.rect(-22,-12,44*full,24);g.clip();P('!#fff6dc',BONE);g.restore()}})}
+/* a few drops on the glass while it rains. Each bends the picture behind it, a few slide down and dry up, and they stay clear of Jack's path */
+let beads=[],beadIn=0;const pane_=mk(8,8);
+const lane=y=>y>G-215&&y<G+44;
+function bead(x,y,r,run=0){if(beads.length<12&&!lane(y))beads.push({x,y,r,run,l:rnd(3.500,7),a:0,s:Math.random()*99,tail:[]})}
+function glass(dt){if(wx.rain>.15&&(beadIn-=dt*wx.rain)<=0){beadIn=rnd(.35,1);const low=Math.random()<.45,top=G-225>70;bead(rnd(14,W-14),low||!top?rnd(G+50,H-14):rnd(64,G-225),Math.random()<.3?rnd(15,25):rnd(6,12),!calm&&Math.random()<.35?rnd(16,46):0)}
+ for(const b of beads){b.l-=dt*(wx.rain>.1?1:1.600);b.a=Math.min(1,b.a+dt*7);if(b.run){const go=Math.max(0,Math.sin(b.l*2.300+b.s))*b.run*dt;if(!lane(b.y+go+b.r)){b.y+=go;b.x+=Math.sin(b.y*.07+b.s)*go*.22}}}
+ if(beads.length)beads=beads.filter(b=>b.l>0&&b.y<H+30)}
+function splash(){if(calm||wx.puddle<.25||beads.length>7)return;const x=rnd(40,W-40);for(let i=0;i<5;i++)bead(x+rnd(-60,60),rnd(G+56,H-16),rnd(3.500,10))}
+function drawGlass(){if(!beads.length||S.dream)return;const w=Math.ceil(cv.width/4),h=Math.ceil(cv.height/4),q=K/4;if(pane_.width!==w||pane_.height!==h){pane_.width=w;pane_.height=h}
+ pane_.getContext('2d').drawImage(cv,0,0,w,h);
+ for(const b of beads){const k=clamp(b.l*1.500)*b.a,r=b.r*(.75+.25*k),z=1+.12*Math.sin(b.s),shape=()=>{g.beginPath();g.ellipse(0,0,r*z,r*(1.080+(b.run?.14:0)),0,0,7);g.ellipse(r*.32*Math.cos(b.s),r*.45,r*.72,r*.74,0,0,7)};
+  g.save();g.globalAlpha=k;g.translate(b.x,b.y);if(b.run){g.save();g.globalAlpha=k*.16;g.fillStyle='#ffffff';g.beginPath();g.ellipse(0,-r*2.100,r*.4,r*2.200,0,0,7);g.fill();g.restore()}
+  g.save();shape();g.clip();const m=r*2.600,sx0=clamp((b.x-m)*q,0,Math.max(0,w-2*m*q)),sy0=clamp((b.y-m)*q,0,Math.max(0,h-2*m*q));g.scale(-1,-1);g.drawImage(pane_,sx0,sy0,2*m*q,2*m*q,-r*1.400,-r*1.400,r*2.800,r*2.800);g.scale(-1,-1);
+  const f=g.createLinearGradient(0,-r,0,r*1.200);f.addColorStop(0,'#0c263a55');f.addColorStop(.45,'#ffffff00');f.addColorStop(1,'#ffffff66');g.fillStyle=f;g.fillRect(-r*1.500,-r*1.500,r*3,r*3);g.restore();
+  g.fillStyle='#ffffffd0';g.beginPath();g.ellipse(-r*.36,-r*.46,r*.2,r*.12,-.6,0,7);g.fill();g.restore()}g.globalAlpha=1}
 function overlay(){
  for(const p of pops){g.globalAlpha=clamp(p.l*3);boneAt(p.x,p.y-(1.1-p.l)*46,1.500);g.globalAlpha=1}
  if(S.mode!=='title'&&S.mode!=='pause'&&S.mode!=='over'&&!S.easy){const u=Math.min(2,devicePixelRatio||1)/K,x=hud.x*u,y=hud.y*u;let i=0;for(;i<S.bones;i++)boneAt(x+(20+i*46)*u,y,u);if(S.bones<3)boneAt(x+(20+i*46)*u,y,u,.02+.96*S.got/S.need)}
@@ -748,7 +764,6 @@ function front(){near=false;if(S.dream)return; /* kangaroo paw in the near garde
 }
 
 /* ---- the dog, relit as the day turns, and shadows thrown by the real sun ---- */
-const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const lit={},flat={};
 function sheets(){for(const[k,i]of[['run',RUN],['jump',JUMP]]){if(!i.width)continue;const c=lit[k]||=mk(i.width,i.height),x=c.getContext('2d');
  x.globalCompositeOperation='copy';x.drawImage(i,0,0);x.globalCompositeOperation='multiply';x.fillStyle=css(soft);x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-in';x.drawImage(i,0,0);
@@ -777,7 +792,7 @@ function draw(){
  drawToy();
  for(const d of dust){g.globalAlpha=Math.max(0,d.l/d.m);E(d.c,d.x,d.y,d.r,d.r*.8)}
  for(const p of paws){g.globalAlpha=clamp(p.l*3);paw(p.x,p.y-(.7-p.l)*40,.8+.2*clamp((.7-p.l)*8))}g.globalAlpha=1;
- near=false;divider(true);drawSnake();front();rainfall();overlay()}
+ near=false;divider(true);drawSnake();front();rainfall();drawGlass();overlay()}
 function puff(x,n,c='#e9dcae'){for(let i=0;i<n;i++){const m=rnd(.25,.55);dust.push({x:x+rnd(-14,14),y:G-rnd(0,6),r:rnd(3,8),vx:rnd(-110,20),vy:rnd(-60,-10),l:m,m,c})}}
 
 /* ---- rules ---- */
@@ -800,7 +815,7 @@ function spawn(){
 const FLOAT=1.18; // jumps hang a little longer in the dream worlds
 function dreamOn(){let k;do k=Math.floor(Math.random()*3);while(k===S.lastDream);S.lastDream=k;S.dream={k,t:DREAM_TIME};S.toy=null;S.obs=[];S.prop='';S.next=S.dist+Math.max(W+60,DOG_X+DOG_W+S.speed*1.300);S.flash=1;dust=[];yardBeat=beat;beat=0;fx.toy()}
 function dreamOff(){S.dream=null;S.obs=[];S.prop='';S.next=S.dist+Math.max(W+120,DOG_X+DOG_W+S.speed*1.600);S.uteAt=Math.max(S.uteAt,S.t+6);S.flash=1;dust=[];beat=yardBeat&~31;if(ac){mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setValueAtTime(.12,ac.currentTime);mood=''}fx.home()} // back to the same tune, swelling in
-function start(){settle();S={...fresh(),mode:'play',easy:opts.easy,id:Date.now(),next:Math.max(W+120,760),intro:-170,day:S.day};flown.clear();home.clear();said.clear();guest=snake=null;dust=[];paws=[];pops=[];show();last=0}
+function start(){settle();S={...fresh(),mode:'play',easy:opts.easy,id:Date.now(),next:Math.max(W+120,760),intro:-170,day:S.day};flown.clear();home.clear();said.clear();guest=snake=null;dust=[];paws=[];pops=[];beads=[];show();last=0}
 function tap(){
  if(sheet)return;
  if(S.mode==='title')start();
@@ -813,7 +828,7 @@ function step(dt){S.t+=dt;
  if(S.mode==='over'&&S.y>S.floor)S.y=Math.max(S.floor,S.y-420*dt);
  if(S.mode!=='play')return;
  S.speed=Math.min(S.easy?EASY_TOP:TOP_SPEED,S.speed+(S.easy?3:SPEED_UP)*dt);{const u=S.obs.find(o=>o.k==='ute'&&o.x-S.dist<760&&o.x+UTE>S.dist+DOG_X+60);S.v+=((u?Math.min(S.speed,265):S.speed)-S.v)*Math.min(1,dt*(u?4:1.6))} // he steadies up for the ute
- moveAlong();if(!S.dream){weather(dt);visitors(dt)}
+ moveAlong();if(!S.dream){weather(dt);visitors(dt);glass(dt)}
  S.dist+=S.v*dt;S.day=(S.day+dt/DAY_LENGTH)%1;S.intro=Math.min(0,S.intro+300*dt);
  S.flash=Math.max(0,S.flash-dt/.55);S.safe=Math.max(0,S.safe-dt);
  if(S.dream&&(S.dream.t-=dt)<=0)dreamOff();
@@ -823,7 +838,7 @@ function step(dt){S.t+=dt;
  for(const o of S.obs)if(o.k==='ute')for(const[a,b,h]of DECK){const p=r-o.x-a;
   if(!S.safe&&p>0&&p<60&&S.y<h-16){crash(KINDS.ute);return}
   if(r-10>o.x+a&&l+12<o.x+b&&S.y>=h-16)S.floor=Math.max(S.floor,h)}
- if(S.jump>.5&&S.y<=S.floor){S.jump=-1;S.hi=1;S.y=S.floor;fx.land();if(S.floor)fx.clang();puff(DOG_X+90,S.floor?0:6,wx.rain>.3&&!S.dream?'#d3e9f4':undefined)}
+ if(S.jump>.5&&S.y<=S.floor){S.jump=-1;S.hi=1;S.y=S.floor;fx.land();if(S.floor)fx.clang();else if(!S.dream&&Math.random()<.4)splash();puff(DOG_X+90,S.floor?0:6,wx.rain>.3&&!S.dream?'#d3e9f4':undefined)}
  else if(S.jump<0&&S.y>S.floor){S.jump=.5;S.hi=1;S.base=S.y-JUMP_HEIGHT} // ran off an edge
  S.want-=dt;if(S.want>0&&S.jump<0){if(S.floor===ROOF)offTheRoof();S.jump=0;S.base=S.y;S.want=0;fx.jump();if(!S.floor)puff(DOG_X+40,5)}
  while(S.next<S.dist+W+500)spawn();
@@ -854,7 +869,7 @@ function show(){const m=S.mode,on=m==='play'||m==='ready',top=bestOf(m==='title'
  $('over').hidden=!(m==='pause'||m==='over'&&S.t-S.overAt>.6)}
 
 /* ---- sound: all made on the fly, nothing to download ---- */
-let ac=null,drops,rainAt=0,musOn,fxOn,preview=false,wall,tranny,out,sfx,mus,tone_,hissBuf,muted=false,beat=0,nextAt=0;
+let ac=null,drops,rainAt=0,roomM,roomF,echo,musOn,fxOn,preview=false,wall,tranny,out,sfx,mus,tone_,hissBuf,muted=false,beat=0,nextAt=0;
 try{muted=localStorage.getItem('heeler-mute')==='1'}catch(e){}
 function wake(){try{
  if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();rig()}
@@ -863,9 +878,11 @@ function rig(){const c=ac.createDynamicsCompressor();c.connect(ac.destination);o
   wall=ac.createBiquadFilter();wall.type='lowpass';wall.frequency.value=430;wall.Q.value=.7;wall.connect(sfx);            // the telly, heard through a wall
   tranny=ac.createBiquadFilter();tranny.type='bandpass';tranny.frequency.value=1500;tranny.Q.value=1.300;tranny.connect(sfx); // a little transistor radio
   mus=ac.createGain();mus.gain.value=.5;tone_=ac.createBiquadFilter();tone_.type='lowpass';tone_.frequency.value=16000;tone_.Q.value=.4;mus.connect(tone_);tone_.connect(musOn);
-  {const e=ac.createDelay(1),f=ac.createGain(),w=ac.createGain(),q=ac.createBiquadFilter();e.delayTime.value=.31;f.gain.value=.24;w.gain.value=.2;q.type='lowpass';q.frequency.value=2200;mus.connect(e);e.connect(q);q.connect(f);f.connect(e);q.connect(w);w.connect(tone_)} // a little room around the notes
+  {const e=ac.createDelay(1),f=ac.createGain(),w=ac.createGain(),q=ac.createBiquadFilter();e.delayTime.value=.31;f.gain.value=.24;w.gain.value=.2;q.type='lowpass';q.frequency.value=2200;mus.connect(e);e.connect(q);q.connect(f);f.connect(e);q.connect(w);w.connect(tone_);echo=w} // a little room around the notes
   hissBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=hissBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   {const n=ac.sampleRate*3,b=ac.createBuffer(1,n,ac.sampleRate),e=b.getChannelData(0);let p=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;p+=.35*(w-p);e[i]=p*.8+(Math.random()<.0009?w*2.200:0)}const q=ac.createBufferSource(),f=ac.createBiquadFilter();q.buffer=b;q.loop=true;f.type='highpass';f.frequency.value=700;drops=ac.createGain();drops.gain.value=0;q.connect(f);f.connect(drops);drops.connect(fxOn);q.start()}
+ {const sr=ac.sampleRate,n=Math.floor(sr*2),b=ac.createBuffer(1,n,sr);for(let c=0;c<1;c++){const e=b.getChannelData(c);let p=0;for(let i=0;i<n;i++){const u=i/n;p+=(.5-.42*u)*(Math.random()*2-1-p);e[i]=p*Math.pow(1-u,3.200)*Math.min(1,i/(sr*.012))}}
+  const v=ac.createConvolver();v.buffer=b;v.connect(out);roomM=ac.createGain();roomF=ac.createGain();roomM.gain.value=.08;roomF.gain.value=0;musOn.connect(roomM);roomM.connect(v);fxOn.connect(roomF);roomF.connect(v)}
  levels(true)}
 function levels(now){if(!ac)return;for(const[n,on]of[[musOn,opts.music],[fxOn,opts.fx]])if(now)n.gain.value=on?1:0;else n.gain.setTargetAtTime(on?1:0,ac.currentTime,.06)}
 function env(t,vol,dur,att,to){const v=ac.createGain();v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+att);v.gain.exponentialRampToValueAtTime(.0001,t+dur);v.connect(to);return v}
@@ -899,7 +916,7 @@ const fx={
  fret(){if(live()){const t=ac.currentTime;[0,.11,.22,.36,.47,.58].forEach((d,i)=>{const f=[380,430,400,470,430,520][i];voice(t+d,f,f*(i%2?.86:1.120),.09,.12,1350)})}}};
 const hz=n=>440*2**((n-69)/12);
 /* ---- music: a soft tune, a bass note and a quiet chord. Nothing piles up; only the time of day changes it.
-   One of five tunes is picked at random each time the game loads. Melodies are steps of the scale, eight to a bar, - is a rest ---- */
+   One of six tunes is picked at random each time the game loads. Melodies are steps of the scale, eight to a bar, - is a rest ---- */
 const SCALE={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
 /* pick: which chord note the guitar plucks on each half beat. swing: how late the off beats fall. lead: what plays the tune.
    form: a tune comes round as part 0, its answer 1, then a bridge 2, and r is a rest where only the picking carries on ---- */
@@ -908,12 +925,13 @@ const TUNES=[
  {name:'Lazy Arvo',bpm:88,key:67,scale:'maj',lead:'keys',swing:.26,pick:'0--21-2-',parts:[[[0,3,4,0],'4-2-0---5-3-----6-4-1---2-0-----'],[[5,3,4,0],'7---5-2-3-5-7---6-5-4-1-0-------'],[[3,4,2,5],'5-7-5-3-4-6-4---4-2-6---5---2---']]},
  {name:'Paddock Shuffle',bpm:112,key:62,scale:'maj',lead:'pluck',swing:.3,pick:'0-12-212',parts:[[[0,3,0,4],'0-2-4-2-5-3---354-2-0-2-1-------'],[[0,3,4,0],'0-2-4-2-5-7-5-3-4-6-4-1-0-------'],[[5,2,3,4],'7---5-7-6-4-2---5-3-5-7-6---4---']]},
  {name:'Long Shadows',bpm:90,key:69,scale:'min',lead:'keys',swing:0,pick:'01212121',parts:[[[0,5,2,6],'4---2-0-5---3---4---2-4-6---4---'],[[0,3,5,4],'4---7-4-3---5-3-2---0-2-1---4---'],[[3,6,2,5],'5-7-5-3-6---3-1-4-6-4-2-5---2---']]},
- {name:'Off the Lead',bpm:116,key:65,scale:'maj',lead:'wood',swing:.08,pick:'0-2-1-2-',parts:[[[0,5,3,4],'4-4-2-0-5-5-2---3-5-7-5-4-1-----'],[[0,5,3,0],'4-4-2-0-5-5-2---3-5-7-5-4-2-0---'],[[3,4,0,5],'7-5-3---6-4-1---4-2-4-7-5-------']]}];
+ {name:'Off the Lead',bpm:116,key:65,scale:'maj',lead:'wood',swing:.08,pick:'0-2-1-2-',parts:[[[0,5,3,4],'4-4-2-0-5-5-2---3-5-7-5-4-1-----'],[[0,5,3,0],'4-4-2-0-5-5-2---3-5-7-5-4-2-0---'],[[3,4,0,5],'7-5-3---6-4-1---4-2-4-7-5-------']]},
+ {name:'Billy Tea',bpm:98,key:64,scale:'maj',lead:'reed',swing:.2,pick:'0-212-1-',parts:[[[0,3,0,4],'2-4-4-2-3---5-3-2-4-7-4-6---4---'],[[0,3,4,0],'2-4-4-2-3-5-7-5-4-6-4-1-0---2---'],[[5,3,0,4],'7---5-7-5-3-5---4-2-4-7-6-4-1---']]}];
 const FORM=[0,1,0,1,2,1,'r'];
 const DREAMY={bpm:132,key:65,scale:'maj',parts:[[[3,4,0,5],'7---5---8---6---9---7---9---7---'],[[3,4,2,5],'9---7---8---4---6---4---7-------']]};
 let mood='';
-let tuneNo=opts.tune>=0&&opts.tune<5?opts.tune:Math.floor(Math.random()*5),yardBeat=0;
-try{const was=localStorage.getItem('heeler-style');if(opts.tune<0&&was!==null&&+was===tuneNo)tuneNo=(tuneNo+1+Math.floor(Math.random()*4))%5;localStorage.setItem('heeler-style',tuneNo);localStorage.removeItem('heeler-tune')}catch(e){}
+let tuneNo=opts.tune>=0&&opts.tune<TUNES.length?opts.tune:Math.floor(Math.random()*TUNES.length),yardBeat=0;
+try{const was=localStorage.getItem('heeler-style');if(opts.tune<0&&was!==null&&+was===tuneNo)tuneNo=(tuneNo+1+Math.floor(Math.random()*(TUNES.length-1)))%TUNES.length;localStorage.setItem('heeler-style',tuneNo);localStorage.removeItem('heeler-tune')}catch(e){}
 const SUN=[[0,.45],[.1,.75],[.28,1],[.46,1],[.6,.65],[.7,.3],[.77,0],[.94,0],[1,.45]];
 function sunny(){const t=S.day;let i=0;while(i<SUN.length-2&&t>=SUN[i+1][0])i++;const[a,x]=SUN[i],[b,y]=SUN[i+1];return x+(y-x)*(t-a)/(b-a)}
 const deg=(u,d)=>u.key+12*Math.floor(d/7)+SCALE[u.scale][((d%7)+7)%7];
@@ -926,6 +944,9 @@ function string(m){let q=strings.get(m);if(q)return q;const sr=ac.sampleRate,f=h
  strings.set(m,q={b,rate:f*(N+.5)/sr});return q}
 function pluck(t,m,v,dur=1.100){if(v<.004)return;const q=string(m),s=ac.createBufferSource(),a=ac.createGain();s.buffer=q.b;s.playbackRate.value=q.rate;a.gain.setValueAtTime(v,t);a.gain.setTargetAtTime(0,t+dur*.6,dur*.16);s.connect(a);a.connect(mus);s.start(t);s.stop(t+dur*1.500)}
 const LEAD={
+ /* a mouth organ: two reeds a hair apart, breathing in and out */
+ reed(t,m,dur,v){if(v<.004)return;const f=hz(m),q=ac.createBiquadFilter(),e=env(t,v*1.020,dur+.16,.05,mus),k=ac.createGain(),l=ac.createOscillator();q.type='lowpass';q.frequency.value=1500;q.connect(e);k.gain.value=.5;l.frequency.value=5;{const z=ac.createGain();z.gain.value=.09;l.connect(z);z.connect(k.gain)}k.connect(q);
+  for(const[x,y]of[['triangle',1],['sawtooth',1.004]]){const o=ac.createOscillator(),w=ac.createGain();o.type=x;o.frequency.value=f*y;w.gain.value=x==='triangle'?1:.3;o.connect(w);w.connect(k);o.start(t);o.stop(t+dur+.2)}l.start(t);l.stop(t+dur+.2)},
  pluck(t,m,dur,v){pluck(t,m,v*1.150,Math.max(.6,dur))},
  keys(t,m,dur,v){ping(m,t,dur+.5,v*.95,'sine',.008);ping(m+12,t,.45,v*.2,'sine',.006);ping(m+24,t,.12,v*.09,'sine',.004)},
  wood(t,m,dur,v){ping(m,t,.42,v*1.200,'sine',.004);ping(m+24,t,.07,v*.3,'sine',.003);ping(m+12,t,.16,v*.12,'triangle',.003)},
@@ -943,13 +964,13 @@ function band(u,t,d,sun){
   else if(i===7&&bar%2&&!mellow){let n=deg(u,prog[(bar+1)%4]);while(n>48)n-=12;while(n<36)n+=12;ping(n+(n>low?-2:2),t,.2,.06*sun)}
   /* guitar picking by day, melting into one long soft chord at night */
   const p=u.pick[i];if(p!=='-')pluck(t,chord[+p],(i%4?.052:.068)*sun*(mellow?.8:1)*(at==='r'?1.250:1),1);
-  if(!i)for(const m of chord)ping(m,t,d*8.500,.013*moon+.006*sun,'sine',.7);
+  if(!i)for(const m of chord)ping(m,t,d*8.500,.013*moon+(mellow?.02:.006)*sun,'sine',mellow?.9:.7);
   /* a soft heartbeat, brushes on two and four and a shaker, once the tune has been round and while the sun is up */
   if(!mellow){if(i===0||i===4)tone(t,112,.13,Math.max(.0002,.14*sun*sun),'sine',mus,48);if(turn%7>1&&(i===2||i===6)&&sun>.4)hiss(t,.08,.017*(sun-.3),2600,'bandpass',mus)}
   if(i%2&&sun>.4)hiss(t,.03,(mellow?.007:.014)*(sun-.3)*(i%4===3?1.300:1),7500,'highpass',mus);
   /* the tune, each note held until the next; a quiet harmony joins in on the bridge. After dark only the odd bell is left */
   const q=at==='r'?'-':mel[bar*8+i];
-  if(q!=='-'&&sun>.25){const n=parseInt(q,16),m=deg(u,n);let k=1;while(k<4&&mel[bar*8+i+k]==='-')k++;LEAD[u.lead](t,m,d*k*.95,.13*sun*(mellow?.8:1)*(i%4?.88:1));if(at===2)ping(deg(u,n-2),t,d*k,.03*sun,'sine',.03);ping(m,t,.5,.05*moon,'sine',.02)}
+  if(q!=='-'&&sun>.25){const n=parseInt(q,16),m=deg(u,n);let k=1;while(k<4&&mel[bar*8+i+k]==='-')k++;LEAD[u.lead](t,m,d*k*.95,.13*sun*(mellow?.6:1)*(i%4?.88:1));if(mellow){ping(m,t,d*k+1.300,.045*sun,'sine',.05);ping(m+12,t+.02,1.400,.012*sun,'sine',.08)}if(at===2)ping(deg(u,n-2),t,d*k,.03*sun,'sine',.03);ping(m,t,.5,.05*moon,'sine',.02)}
   if(moon>.75&&(i===0&&bar%2===0||i===4&&hash(beat+tuneNo*50)>.72)){const m=chord[(bar+turn)%3]+12;ping(m,t,1.900,.042*moon,'sine',.03);pluck(t,m-12,.045*moon,1.600)}}
  if(preview)return;
  /* the telly: two muffled voices taking turns, and now and then the audience */
@@ -962,10 +983,11 @@ function band(u,t,d,sun){
  if(S.day<.18&&!dream&&!i&&hash(beat)>.65)for(let k=0;k<3;k++)tone(t+d+k*.11,2300+k*260,.08,.012,'sine',mus,2900)}
 function patter(){const v=S.dream||S.mode==='title'?0:wx.rain*(S.mode==='play'?.075:.04);if(ac&&Math.abs(v-rainAt)>.002){rainAt=v;drops.gain.setTargetAtTime(v,ac.currentTime,.4)}}
 function music(){
- if(!live())return;const now=ac.currentTime,going=S.mode==='play'||preview,mode=S.mode+preview;
- if(mood!==mode){mood=mode;mus.gain.setTargetAtTime(going?.7:.42,now,going?.5:.35);tone_.frequency.setTargetAtTime(going?9000:600,now,going?.45:.2)} // softer after a crash, and never restarts
+ if(!live())return;const now=ac.currentTime,going=S.mode==='play'||preview,mellow=(preview?opts.easy:S.easy)&&(preview||!S.dream),wetness=preview||S.dream?0:Math.round(wx.rain*4)/4,mode=S.mode+preview+mellow+wetness;
+ if(mood!==mode){const q=going?.5:.35;mood=mode;mus.gain.setTargetAtTime(going?.7:.42,now,q);tone_.frequency.setTargetAtTime(going?(mellow?3400:9000)*(1-.4*wetness):600,now,going?.45:.2); // softer after a crash, and never restarts
+  roomM.gain.setTargetAtTime((mellow?.55:.08)+.6*wetness,now,.8);roomF.gain.setTargetAtTime(.45*wetness,now,.8);echo.gain.setTargetAtTime(.2+(mellow?.16:0)+.2*wetness,now,.8)}
  if(nextAt<now)nextAt=now+.06;
- while(nextAt<now+.18){const u=S.dream&&!preview?DREAMY:TUNES[tuneNo],sun=S.dream||preview?1:sunny(),d=30/(u.bpm*(.8+.2*sun)*(u!==DREAMY&&(preview?opts.easy:S.easy)?.9:1));band(u,nextAt,d,sun);nextAt+=d;beat++}}
+ while(nextAt<now+.18){const u=S.dream&&!preview?DREAMY:TUNES[tuneNo],sun=S.dream||preview?1:sunny(),d=30/(u.bpm*(.8+.2*sun)*(u!==DREAMY&&(preview?opts.easy:S.easy)?.82:1));band(u,nextAt,d,sun);nextAt+=d;beat++}}
 function setMute(m){muted=m;if(ac)out.gain.value=m?0:.9;$('mute').setAttribute('aria-pressed',m);$('mute').setAttribute('aria-label',m?'Turn sound on':'Mute sound');try{localStorage.setItem('heeler-mute',m?'1':'0')}catch(e){}}
 $('sit2').src=$('sit').src; // one copy of the picture, used twice
 setMute(muted);$('ver').textContent='v'+VERSION;
@@ -1000,7 +1022,8 @@ function fill(){
  for(const[id,on]of[['sndOff',muted],['sndMus',!muted&&!opts.fx],['sndFx',!muted&&!opts.music],['sndAll',!muted&&opts.music&&opts.fx]])$(id).setAttribute('aria-pressed',on);
  const l=$('list');l.textContent='';const add=(li,t,x)=>{const e=document.createElement(t);e.textContent=x;li.append(e)};
  for(const[i,z]of runs[tab].entries()){const li=document.createElement('li');if(z.t&&z.t===lastRun)li.className='new';add(li,'span',i+1+'.');add(li,'b',z.m+' m');
-  add(li,'span',(tab==='e'?plural(z.b||0,'bump')+'\n':'')+(z.d?new Date(z.d).toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'an earlier run'));l.append(li)}
+  if(tab==='e'){const e=document.createElement('small');e.textContent=plural(z.b||0,'bump');li.children[1].append(e)}
+  const d=z.d&&new Date(z.d);add(li,'span',d?d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+'\n'+d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}):'an earlier run');l.append(li)}
  if(!runs[tab].length){const li=document.createElement('li');li.className='none';li.textContent=tab==='e'?'No easy runs yet. Finish one and it goes here.':'No runs yet. Go and set one.';l.append(li)}}
 const setMode=e=>{opts.easy=e;saveOpts();fill()};
 function style(by){opts.tune=(opts.tune+1+by+TUNES.length+1)%(TUNES.length+1)-1;saveOpts();tuneNo=opts.tune<0?Math.floor(Math.random()*TUNES.length):opts.tune;beat=0;preview=true;nextAt=0;fill()}
