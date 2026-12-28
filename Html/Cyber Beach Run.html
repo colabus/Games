@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Cyber Beach Run</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="A one-tap endless runner game about cyber security awareness. A random worker in a green, orange or yellow hi-vis uniform walks along a beach with houses behind it and a coal terminal far across the water, and you tap to jump, deciding which objects to jump and which to grab. Kangaroos and turtles move off as you approach, day turns to night, beach music mellows after dark, and multiple-choice questions pop up. Rain showers pass through now and then. Similar to the dinosaur jumping game.">
+<meta name="claude:search" content="A one-tap endless runner game about cyber security awareness. A random worker in a hard hat and a green or orange hi-vis uniform walks along a beach with houses behind it and a coal terminal far across the water, and you tap to jump, deciding which objects to jump and which to grab. People and dogs stroll past, and kangaroos, curlews and turtles come out at night, day turns to night, beach music mellows after dark, and multiple-choice questions pop up. Rain showers pass through now and then. Similar to the dinosaur jumping game.">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#0f2f23;--green:#14532d;--hi:#ffd23f;--bad:#c8321f}
@@ -82,10 +82,11 @@ canvas.ic{width:46px;height:46px}
 <script>
 {
 /* ================= EDIT ME: rules and questions ================= */
-const VERSION='v0.261228.27'; // v0.YYMMDD.build of that day, Brisbane time
-const RULES={startShields:1,maxShields:3,stepsPerShield:5,habitsPerQuestion:5,rightToWin:5,
+const VERSION='v0.261228.41'; // v0.YYMMDD.build of that day, Brisbane time
+const RULES={startShields:1,maxShields:1,stepsPerShield:5,habitsPerQuestion:5,rightToWin:5,
   daySeconds:90,digitalWorld:false,digitalSeconds:20, // set digitalWorld to true to bring the cyber tunnel back
   beachSpeed:165,beachSpeedUp:.1,beachTopSpeed:250,beachGap:[2.1,2.8],jumpBoost:1.2,readSlow:.28,backupChance:.08,
+  animalsAfterDark:.3,animalGap:[15,26], // seconds of night between animals
   rainChance:.35,stormChance:.08}; // gap = seconds between objects
 // a = best answer, why = why it's best. no = tempting answers, each with the reason it falls short. The game shuffles them.
 const QUESTIONS=[
@@ -140,7 +141,35 @@ const QUESTIONS=[
  {q:"A workmate emails you a shared file you weren't expecting, from their real address. What do you do?",
   a:"Ask them about it by phone or in person before opening it",why:"If someone has broken into their account, talking to them directly is how you'll both find out.",
   no:[["Open it, since the address really is theirs","A real address only shows which account sent it, not who was using it."],
-      ["Reply to the email and ask if they meant to send it","If their account has been broken into, the attacker will be the one who replies."]]}
+      ["Reply to the email and ask if they meant to send it","If their account has been broken into, the attacker will be the one who replies."]]},
+ {q:"Someone from \"IT support\" calls and asks you to read out the code just sent to your phone. What do you do?",
+  a:"Hang up and call IT support on their usual number",why:"That code is the last thing standing between them and your account. Real IT support won't need you to read it out.",
+  no:[["Ask for their staff number first, then read out the code","A made-up staff number sounds just as real, and you'd have no way to check it."],
+      ["Read it out, as they already know your name and job title","Names and job titles are easy to find online, so they don't prove anything."]]},
+ {q:"You're at a cafe and need to check your work email. The cafe has free Wi-Fi. What's the best option?",
+  a:"Use your phone's mobile data or its hotspot instead",why:"Your own connection means nobody else on the network can watch or copy it.",
+  no:[["Join the Wi-Fi, as long as it asks for a password","Everyone in the cafe has the same password, and a fake network can ask for one too."],
+      ["Join the Wi-Fi, but only stay on for a few minutes","It only takes a moment for a fake network to send you to a fake sign-in page."]]},
+ {q:"You can't find your work phone on a Saturday afternoon. What should you do?",
+  a:"Contact IT support straight away so they can lock it",why:"The sooner it's locked, the less time anyone has to get into your email and files.",
+  no:[["Keep looking, and report it on Monday if it doesn't turn up","That could give someone two days with your work email and files."],
+      ["Ring it a few times and wait for someone to pick up","Someone who plans to misuse it won't answer, and you lose time while you wait."]]},
+ {q:"A pop-up says your computer is infected and gives a number to call. What do you do?",
+  a:"Close the browser and contact IT support",why:"The pop-up is the scam. Real security warnings don't ask you to ring a phone number.",
+  no:[["Call the number, but don't give them any card details","They're after control of your computer, and they'll talk you into giving it to them."],
+      ["Click the scan button to see what it finds","That button is likely to install the very thing it's warning you about."]]},
+ {q:"You have dozens of passwords to remember. What's the safest way to manage them?",
+  a:"Keep them in a password manager your work has approved",why:"It makes and remembers a different strong password for every account, so you only need to remember one.",
+  no:[["Use one strong password with a different number on the end","Once one is stolen, guessing the number on the end takes seconds."],
+      ["Put them in a spreadsheet and lock it with a password","If that one file is copied, every account you have goes with it."]]},
+ {q:"You want an AI tool to tidy up a report that includes staff names and pay. What do you do first?",
+  a:"Check the tool is approved for that kind of information",why:"Anything you paste in may be stored outside the company. An approved tool has been checked for that.",
+  no:[["Take the names out, then paste in the rest","Job titles, dates and pay can still show who someone is."],
+      ["Paste it in, then delete the chat when you've finished","Deleting your copy of the chat doesn't always delete theirs."]]},
+ {q:"You're ducking out for a coffee. What should you do with your computer?",
+  a:"Lock the screen before you leave your desk",why:"It takes a second, and nobody can use your account while you're gone. On Windows, press the Windows key and L.",
+  no:[["Turn the monitor off so nobody can read it","The computer is still open. Anyone can turn the monitor back on and use it as you."],
+      ["Leave it, as it locks itself after a few minutes","A few minutes is plenty of time for someone to send an email or copy a file as you."]]}
 ];
 /* ================================================================ */
 const ITEMS={
@@ -158,17 +187,24 @@ const ITEMS={
 const $=id=>document.getElementById(id),cv=$('view');let g=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let W=420,H=800,K=1,G=600,HY=480;
+let W=420,H=800,K=1,G=600,HY=480,SH=700;
 function size(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);
   K=Math.min(h/620,w/420);W=w/K;H=h/K;cv.width=w*d;cv.height=h*d;g.setTransform(K*d,0,0,K*d,0,0);
-  G=H-Math.max(125,H*.2);HY=G-Math.max(92,H*.12)}
+  HY=H*.37;G=H*.635;SH=H*.795} // HY = back of the beach, G = where the player walks, SH = where the waves reach
 addEventListener('resize',size);size();
 let best=0;try{best=+localStorage.getItem('cbr-best')||0}catch(e){}
 
-/* A random worker each run: man or woman, in one of three uniforms (green, orange contractor, new yellow over navy). */
+/* Worker artwork: sprites/workers-2.webp, one row per worker, 16 frames each.
+   0-7 walk, 8 stand, 9 crouch, 10 leap, 11-12 tucked, 13 coming down, 14 landing, 15 stand.
+   Each frame is [x, y, width, height, anchor x, anchor y], with the anchor at the ground under the body. */
+const SHEET={src:'sprites/workers-2.webp',scale:0.5979,rows:{"male_green":[[2,2,122,211,51.8,211.0],[128,2,81,208,32.4,208.1],[213,2,66,215,18.0,214.6],[283,2,86,212,31.0,212.4],[373,2,130,212,56.2,213.1],[507,2,85,204,35.3,204.5],[596,2,68,217,18.0,216.7],[668,2,85,212,28.1,213.1],[757,2,53,204,15.1,204.5],[814,2,106,174,63.4,174.2],[924,2,90,207,39.7,206.6],[1018,2,86,174,34.4,174.2],[1108,2,89,159,34.5,159.8],[1201,2,85,195,21.5,195.8],[1290,2,102,175,32.0,175.0],[1396,2,55,207,17.3,208.1]],"female_green":[[2,223,117,212,36.0,212.4],[123,223,91,205,36.0,205.2],[218,223,63,211,20.2,211.7],[285,223,75,213,18.7,213.1],[364,223,127,211,42.5,211.0],[495,223,95,215,36.7,214.6],[594,223,70,212,20.2,212.4],[668,223,86,217,22.3,217.4],[758,223,58,209,19.4,209.5],[820,223,101,186,58.8,187.2],[925,223,92,209,40.5,208.8],[1021,223,84,177,34.8,177.8],[1109,223,94,152,36.9,151.9],[1207,223,89,194,25.6,195.1],[1300,223,96,179,32.0,178.6],[1400,223,60,212,19.4,213.1]],"male_orange":[[2,444,139,222,50.4,222.5],[145,444,102,215,40.3,215.3],[251,444,65,222,15.8,221.8],[320,444,102,222,32.4,221.8],[426,444,144,225,49.7,224.6],[574,444,107,217,41.8,216.7],[685,444,69,221,18.0,221.8],[758,444,93,222,28.1,222.5],[855,444,54,208,15.8,208.1],[913,444,110,179,65.2,179.3],[1027,444,95,212,39.2,211.7],[1126,444,91,181,33.8,181.4],[1221,444,92,161,37.4,160.6],[1317,444,86,207,25.6,208.1],[1407,444,110,171,41.4,170.6],[1521,444,55,216,15.1,216.0]],"female_orange":[[2,673,137,212,57.6,212.4],[143,673,99,212,43.9,211.7],[246,673,70,212,18.7,211.7],[320,673,86,214,31.0,213.8],[410,673,139,215,51.8,215.3],[553,673,100,217,46.1,216.7],[657,673,94,211,38.9,211.0],[755,673,92,217,31.0,217.4],[851,673,56,207,17.3,207.4],[911,673,106,182,65.7,182.2],[1021,673,95,207,42.4,206.6],[1120,673,89,179,35.7,180.0],[1213,673,91,153,36.5,152.6],[1308,673,96,196,26.8,195.8],[1408,673,102,172,37.7,172.1],[1514,673,54,207,17.3,206.6]]}};
+/* Beach walkers and wildlife: sprites/beach-3.webp, one row each, 8 frames, all facing right (flipped in code to walk left). */
+const LIFE={src:'sprites/beach-3.webp',rows:{"beach":[[2,2,156,147,72.3,147.0],[162,2,131,144,64.8,144.3],[297,2,125,144,66.1,144.3],[426,2,125,147,56.6,147.8],[555,2,154,145,73.7,145.2],[713,2,122,146,61.9,145.6],[839,2,123,146,56.1,146.1],[966,2,137,147,65.5,147.8]],"casual":[[2,153,136,154,67.3,154.0],[142,153,114,153,58.9,153.1],[260,153,102,154,49.5,153.6],[366,153,137,152,64.3,152.2],[507,153,143,152,72.9,152.2],[654,153,105,153,49.8,152.7],[763,153,106,154,49.8,154.0],[873,153,130,154,64.9,154.0]],"older":[[2,311,149,154,74.3,154.0],[155,311,122,153,63.1,153.1],[281,311,108,154,52.1,153.6],[393,311,127,153,68.5,153.1],[524,311,147,153,72.5,152.7],[675,311,118,153,55.4,152.7],[797,311,110,153,57.0,152.7],[911,311,150,153,77.0,153.1]],"beagle":[[2,469,162,154,48.1,154.1],[168,469,149,155,36.6,154.6],[321,469,145,155,32.8,154.6],[470,469,145,155,32.8,154.6],[619,469,158,155,44.3,154.6],[781,469,145,155,32.8,155.0],[930,469,145,155,32.8,155.4],[1079,469,158,155,45.1,154.6]],"heeler":[[2,628,178,155,49.4,155.4],[184,628,163,155,39.2,155.0],[351,628,149,155,26.0,155.0],[504,628,151,155,29.0,154.6],[659,628,174,155,49.4,154.6],[837,628,161,152,37.9,152.4],[1002,628,152,154,29.0,154.1],[1158,628,167,154,43.4,153.7]],"roo":[[2,787,96,91,47.8,91.0],[102,787,97,83,49.4,82.9],[203,787,96,88,47.3,90.2],[303,787,95,89,45.5,96.2],[402,787,96,90,46.3,96.2],[502,787,98,85,47.8,87.1],[604,787,97,86,48.6,86.3],[705,787,96,90,48.6,90.5]],"turtle":[[2,882,160,82,79.0,81.2],[166,882,157,76,76.5,81.2],[327,882,155,77,75.2,81.2],[486,882,154,80,74.1,81.2],[644,882,158,81,77.2,81.2],[806,882,157,82,77.3,81.2],[967,882,159,80,78.4,81.2],[1130,882,158,81,78.1,81.2]],"curlew":[[2,968,77,70,35.1,70.0],[83,968,72,70,35.2,70.0],[159,968,77,70,34.9,69.6],[240,968,78,70,35.2,70.0],[322,968,78,70,35.3,70.0],[404,968,78,70,35.2,69.6],[486,968,77,70,35.2,69.8],[567,968,77,70,35.3,70.0]]}};
+for(const sh of[SHEET,LIFE]){const im=sh.im=new Image();im.onload=()=>{const n=document.createElement('canvas');n.width=im.width;n.height=im.height;const k=n.getContext('2d');k.drawImage(im,0,0);k.globalCompositeOperation='source-atop';k.fillStyle='#0d1a40';k.fillRect(0,0,n.width,n.height);sh.night=n};im.src=sh.src}
+function blit(sh,row,f,k){if(!sh.night)return;const[x,y,w,h,ax,ay]=sh.rows[row][f];g.save();g.scale(k,k);g.drawImage(sh.im,x,y,w,h,-ax,-ay,w,h);if(dark>.02){g.globalAlpha*=dark*.62;g.drawImage(sh.night,x,y,w,h,-ax,-ay,w,h)}g.restore()}
+/* A random worker each run, never the same one twice in a row. */
 const pick1=a=>a[Math.random()*a.length|0];
-const roll=old=>{const k=pick1(['green','orange','yellow'].filter(u=>!old||u!=old.k)),[skin,sk2]=pick1([['#d79a6e','#b87a50'],['#7d4e33','#623a25'],['#8f5b3a','#70452b'],['#e6b48c','#c8926a'],['#c88a5c','#a56d43']]);
-  return{k,skin,sk2,hair:pick1(skin<'#a'?['#1d1512','#2b1d16']:['#4a2f1c','#8a4a22','#1d1512','#b9b6b0']),tail:Math.random()<.5}};
+const roll=old=>{const row=pick1(Object.keys(SHEET.rows).filter(n=>!old||n!=old.row));return{row,k:row.split('_')[1]}};
 let crew=roll();
 /* Threats only come in neutral colours, never red or green, so colour doesn't give the answer away. */
 const HUES=[['#66767f','#3f4b52','#aebbc2'],['#3a4046','#1f2327','#7b848b'],['#a9b3b8','#6f7a80','#e3e9ec'],['#8d7b69','#5d5044','#c9bbab'],['#4a5a74','#2d394c','#93a3bd']];
@@ -178,7 +214,7 @@ const BRASS=['#e9b73a','#9a6d12','#ffe08c'];
 /* ---------- state ---------- */
 const S={mode:'start'};
 function reset(){Object.assign(S,{x:0,time:0,day:.05,y:0,vy:0,buf:0,reflex:false,crawl:0,lift:0,read:0,phase:0,shields:RULES.startShields,dodged:0,habits:0,right:0,won:false,
-  world:'beach',digi:0,items:[],gap:330,script:['usb','lock','mail','mfa'],pops:[],fauna:[],shake:0,red:0,belt:0,run:1,drops:[],last:[],rush:0,wx:{t:-rnd(25,45),kind:0},nextF:700,nextR:1500,hurt:0,dead:0,killer:null,fade:0,speed:0,deck:[]})}
+  world:'beach',digi:0,items:[],gap:330,script:['usb','lock','mail','mfa'],pops:[],fauna:[],shake:0,red:0,belt:0,run:1,drops:[],last:[],steps:[],pos:[],dir:[],gone:[],wx:{t:-rnd(25,45),kind:0},nextA:rnd(3,9),lastA:'',hurt:0,dead:0,killer:null,fade:0,speed:0,deck:[]})}
 reset();
 const PX=()=>Math.min(W*.24,230);
 
@@ -201,11 +237,11 @@ function weather(dt){const w=S.wx;w.t+=dt;const t=w.t;
   if(!w.kind){WX.cov=WX.far=WX.near=0;if(t>=0){if(Math.random()<RULES.rainChance){w.kind=Math.random()<RULES.stormChance?2:1;w.t=0}else w.t=-rnd(35,55)}}
   else if(w.kind==2){WX.cov=ramp(t,0,7)*(1-ramp(t,28,36));WX.far=ramp(t,4,9)*(1-ramp(t,20,26));WX.near=.8*ramp(t,12,17)*(1-ramp(t,25,31));if(t>37){w.kind=0;w.t=-rnd(35,55)}}
   else{WX.cov=.45*ramp(t,0,5)*(1-ramp(t,16,22));WX.near=.5*ramp(t,4,8)*(1-ramp(t,14,19));WX.far=.36*WX.near;if(t>23){w.kind=0;w.t=-rnd(35,55)}}
-  S.run=clamp(S.run+(WX.far>.3?-.6:.35)*dt,0,1);S.belt+=dt*S.run;S.rush+=dt*30*clamp(WX.near*4,0,1); // walkers hurry in the rain
+  S.run=clamp(S.run+(WX.far>.3?-.6:.35)*dt,0,1);S.belt+=dt*S.run;stride(dt);
  
   S.shake=Math.max(0,S.shake-dt);S.red=Math.max(0,S.red-dt*1.25);
   for(const d of S.drops){d.l-=dt;d.v=Math.min(26,d.v+dt*d.g);d.y+=d.v*dt}S.drops=S.drops.filter(d=>d.l>0&&d.y<H+20);
-  if(WX.near>.35&&S.drops.length<(S.wx.kind==2?7:4)&&Math.random()<dt*(S.wx.kind==2?1.8:.7)){const top=Math.random()<.72;S.drops.push({x:rnd(14,W-14),y:top?rnd(H*.12,Math.max(H*.14,G-250)):rnd(G+50,H-20),r:rnd(3.5,8),l:rnd(2.5,4.5),v:0,g:rnd(1,9)})}}
+  if(WX.near>.35&&S.drops.length<(S.wx.kind==2?7:4)&&Math.random()<dt*(S.wx.kind==2?1.8:.7)){const top=Math.random()<.72;S.drops.push({x:rnd(14,W-14),y:top?rnd(H*.12,Math.max(H*.14,G-250)):rnd(SH+10,H-16),r:rnd(3.5,8),l:rnd(2.5,4.5),v:0,g:rnd(1,9)})}}
 
 /* ---------- drawing helpers ---------- */
 const E=(x,y,rx,ry,f,k=g,r=0)=>{k.fillStyle=f;k.beginPath();k.ellipse(x,y,rx,ry??rx,r,0,TAU);k.fill()};
@@ -244,26 +280,50 @@ function stormBank(){const f=S.wx.kind==2?WX.cov:0;if(f<.02)return;g.globalAlpha
 function nearRain(){const f=WX.near*(calm?.4:1);if(f>.02){const n=Math.round(W/420*52*f)+6,t=S.time*(calm?.25:1);g.strokeStyle=`rgba(255,255,255,${.34*f})`;g.lineWidth=1.3;g.lineCap='round';g.beginPath();for(let i=0;i<n;i++){const v=1+(i*.37%1)*.45,u=wrap(i*.618+t*1.15*v,1),x=wrap(i*83.7-S.x*.35-u*70,W+60)-20,y=u*(H+50)-30;g.moveTo(x,y);g.lineTo(x-5,y+17*v)}g.stroke();
     g.strokeStyle=`rgba(255,255,255,${.4*f})`;g.lineWidth=1.1;for(let i=0;i<9*f;i++){const u=wrap(S.time*1.6+i*.37,1),k0=Math.floor(S.time*1.6+i*.37),x=wrap(i*131+k0*217-S.x*.2,W),y=G-20+((i*47+k0*31)%Math.max(40,H-G));g.globalAlpha=1-u;g.beginPath();g.ellipse(x,y,2+u*8,1+u*2.6,0,0,TAU);g.stroke()}g.globalAlpha=1}
   for(const d of S.drops){const a=clamp(d.l,0,1);g.globalAlpha=a;E(d.x,d.y,d.r,d.r*1.18,'rgba(235,246,252,.3)');g.strokeStyle='rgba(20,50,70,.22)';g.lineWidth=1;g.beginPath();g.arc(d.x,d.y+.5,d.r,.3,2.8);g.stroke();E(d.x-d.r*.32,d.y-d.r*.42,d.r*.28,d.r*.22,'rgba(255,255,255,.85)');g.globalAlpha=1}}
+// a conveyor along a line of points, with coal riding on it in the direction the points run
+function belt(pts,legs){const Y=c('#dca326',.2),k=c('#59636a',.26),C=c('#1f2428',.08);if(legs)for(let q=0;q<pts.length-1;q++){const[a,b]=[pts[q],pts[q+1]],n=Math.max(1,Math.round((b[0]-a[0])/40));for(let i=0;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;if(y<-13)L([[x-4,2],[x,y],[x+4,2]],k,1.8)}}
+  L(pts,Y,4);L(pts.map(p=>[p[0],p[1]-3]),C,2.2)}
+// transfer tower: one belt comes in up high, the coal drops inside and leaves on the next
+function tower(x,h){const Y=c('#e2ab2b',.2),D=c('#a87613',.2),k=c('#4a545b',.22),w=30;R(x-w/2,-h,w,h+2,1,Y);R(x+w/2-9,-h,9,h+2,0,D);P([[x-w/2-4,-h],[x,-h-9],[x+w/2+4,-h]],k);for(const v of[.33,.66])L([[x-w/2,-h*v],[x+w/2,-h*v]],D,1.6);const l=dark>.25?'#fff3b8':c('#46606e',.2);R(x-10,-h+7,7,6,0,l);R(x-10,-h*.5+2,7,6,0,l);if(dark>.25)E(x,-h-10,2.2,2.2,'#ff5a45')}
 function reclaimer(x,y,s,t){at(x,y,s,()=>{const Y=c('#f2b827',.16),D=c('#b67f10',.16),k=c('#3c444a',.2);
   R(-34,-7,68,7,2,k);for(let i=-28;i<30;i+=11)E(i,0,4,4,k);
   P([[-24,-7],[-14,-46],[14,-46],[24,-7],[16,-7],[8,-38],[-8,-38],[-16,-7]],D);R(-17,-54,36,12,2,Y);
   L([[0,-54],[0,-98]],Y,5);L([[0,-97],[-118,-36]],k,1.6);L([[0,-97],[-62,-44]],k,1.6);L([[0,-97],[66,-58]],k,1.6);
   L([[-122,-31],[70,-53]],Y,5);L([[-118,-41],[66,-63]],Y,3);for(let i=0;i<13;i++){const a=-118+i*14.6,q=a+7.3,f=v=>-31-(v+122)*.1146;L([[a,f(a)],[q,f(q)-10],[a+14.6,f(a+14.6)]],D,1.8)}
   R(56,-68,24,24,2,k);R(6,-70,15,16,2,Y);R(9,-67,9,7,1,c('#bfe6f5',.1));
-  g.save();g.translate(-124,-28);g.rotate(-t*.7);g.strokeStyle=Y;g.lineWidth=4;g.beginPath();g.arc(0,0,19,0,TAU);g.stroke();for(let i=0;i<8;i++){g.rotate(TAU/8);L([[0,0],[18,0]],D,2);P([[17,-6],[27,-5],[26,4],[17,3]],Y)}E(0,0,5,5,k);g.restore();
+  // clockwise: buckets dig up through the pile on the left, carry coal over the top and tip it onto the boom
+  g.save();g.translate(-124,-28);g.strokeStyle=Y;g.lineWidth=4;g.beginPath();g.arc(0,0,19,0,TAU);g.stroke();const th=t*.7;for(let i=0;i<8;i++){const a=wrap(th+i*TAU/8,TAU);g.save();g.rotate(a);L([[0,0],[18,0]],D,2);if(a>1.7&&a<5.1)E(24,-1,5.4,5,c('#1f2428',.06));P([[17,-6],[25,-7],[29,1],[30,7],[26,3],[17,3]],Y);g.restore()}E(0,0,5,5,k);g.restore();
+  const C=c('#1f2428',.06);L([[-108,-45.5],[2,-58.5]],C,2.6);R(-6,-52,12,44,1,k);
   if(dark>.25){E(0,-99,2.6,2.6,'#ff5a45');E(-60,-46,2.2,2.2,'#fff3b8');E(40,-62,2.2,2.2,'#fff3b8');E(13,-63,2.5,2.5,'#fff3b8')}})}
 function pile(x,y,w,h){const f=c('#33383d',.2);g.fillStyle=f;g.beginPath();g.moveTo(x-w/2,y);g.quadraticCurveTo(x-w*.18,y-h*.8,x-w*.06,y-h);g.quadraticCurveTo(x,y-h*1.08,x+w*.08,y-h);g.quadraticCurveTo(x+w*.2,y-h*.75,x+w/2,y);g.fill();
   g.fillStyle=c('#4c5359',.22);g.beginPath();g.moveTo(x-w*.06,y-h);g.quadraticCurveTo(x+w*.02,y-h*.4,x-w*.05,y);g.lineTo(x-w/2,y);g.quadraticCurveTo(x-w*.18,y-h*.8,x-w*.06,y-h);g.fill()}
-function conveyor(x,y,w){const Y=c('#dca326',.24),k=c('#59636a',.28);for(let i=0;i<=w;i+=46){L([[x+i-5,y],[x+i,y-30-i*.13],[x+i+5,y]],k,2)}L([[x,y-32],[x+w,y-32-w*.13]],Y,6);L([[x,y-36],[x+w,y-36-w*.13]],k,2);for(let i=wrap(S.belt*26,15);i<w-12;i+=15)E(x+i,y-39-i*.13,4.6,3.4,c('#22272b',.1));R(x+w-14,y-54-w*.13,30,30,2,Y);R(x+w-8,y-24-w*.13,18,24+w*.13,1,k);if(dark>.25)for(let i=12;i<w;i+=46)E(x+i,y-40-i*.13,2,2,'#fff3b8')}
-function ship(x,y){const h=c('#a8382c',.3);P([[x-95,y-24],[x+98,y-24],[x+84,y],[x-88,y]],h);R(x-95,y-28,193,6,1,c('#273441',.3));R(x-86,y-60,30,34,2,c('#ffffff',.2));R(x-83,y-55,24,5,1,c('#2b4a60',.2));R(x-76,y-72,11,13,1,c('#f2b827',.25));for(let i=0;i<5;i++)R(x-42+i*26,y-34,19,7,1,c('#7d8b92',.3));if(dark>.25)for(let i=0;i<4;i++)E(x-80+i*7,y-44,1.6,1.6,'#fff3b8')}
-const TW=1180;
-function terminal(){const s=clamp(H/620,1,1.35)*.4,y=HY-42,o=wrap(S.x*.013,TW),hz=.42;
-  g.fillStyle=c('#3f93b8',.3);g.fillRect(0,y-3,W,70);g.fillStyle=c('#8fcbdc',.3);g.fillRect(0,y+9,W*.6,1.5);g.fillRect(W*.35,y+17,W*.65,1.5);
-  g.fillStyle=c('#6f9a86',.5);g.beginPath();g.moveTo(-10,y);for(let x=-10;x<=W+20;x+=20){const u=(x+S.x*.008)*.008;g.lineTo(x,y-10-Math.max(0,Math.sin(u)*26+Math.sin(u*2.3)*11))}g.lineTo(W+20,y);g.fill();
-  FAR=.28;at(0,y,s,()=>{for(let n=0;n<6;n++){const b=n*TW-o;if(b>W/s+300)continue;
-    R(b-10,-3,780,7,3,c('#7f9a78',.2));conveyor(b+20,0,150);pile(b+70,0,210,62);pile(b+470,0,250,70);reclaimer(b+292,0,1.05,S.belt*1.4);conveyor(b+560,0,190);pile(b+640,0,190,50);ship(b+960,3);
-    L([[b+760,-16],[b+1160,-16]],c('#59636a',.25),4);for(let i=wrap(S.belt*26,17);i<100;i+=17)E(b+762+i,-20,4.6,3.2,c('#22272b',.1));for(let i=0;i<21;i++)L([[b+765+i*19,-15],[b+765+i*19,3]],c('#59636a',.25),2);
-    const Y=c('#f2b827',.24);L([[b+840,-16],[b+840,-70]],Y,6);L([[b+866,-16],[b+866,-70]],Y,6);L([[b+826,-70],[b+985,-78]],Y,6);L([[b+853,-104],[b+980,-78]],c('#59636a',.25),2);L([[b+853,-70],[b+853,-104]],Y,4);L([[b+975,-76],[b+975,-40]],Y,5)}});FAR=0}
+// a bulk carrier side on, floating in front of the wharf. x is the hatch being loaded
+function ship(x){const y=15,K=c('#27323c',.12),D=c('#8c9aa2',.14);P([[x-108,-15],[x+98,-15],[x+88,y],[x-94,y]],K);P([[x-100,4],[x+95,4],[x+88,y],[x-94,y]],c('#a8382c',.14));R(x-108,-17,206,3.5,1,D);
+  for(let i=0;i<5;i++){const h=x-84+i*28;if(i==3){R(h-11,-22,22,6,1,K);E(h,-21,9,3.4,c('#1f2428',.05))}else R(h-11,-21,22,5,1,c('#b5613c',.16))}
+  R(x+58,-52,28,36,2,c('#ffffff',.1));R(x+54,-56,36,7,1,c('#ffffff',.08));R(x+58,-54,28,3.5,0,c('#2b4a60',.12));for(const v of[-44,-36,-28])R(x+62,v,20,2.6,0,c('#7f97a5',.12));R(x+68,-68,10,13,1,c('#e2ab2b',.2));if(dark>.25)for(let i=0;i<4;i++)E(x+63+i*6,-43,1.6,1.6,'#fff3b8');g.fillStyle=c('#d8f0f4',.2);g.fillRect(x-98,y-.5,190,1.6)}
+// a shiploader standing on the wharf: coal climbs from the jetty belt, runs out along the boom and pours down the spout.
+// The operator's cabin hangs under the boom, looking down into the hold
+function shiploader(x){const Y=c('#f2b827',.14),D=c('#b67f10',.16),k=c('#4a545b',.18),X=x+66;
+  L([[x-14,-24],[x-9,-66]],Y,4.5);L([[x+14,-24],[x+9,-66]],Y,4.5);L([[x-12,-40],[x+12,-40]],D,2.5);L([[x-12,-40],[x+10,-62]],D,1.6);R(x-19,-26,38,4,1,k);
+  L([[x,-68],[x,-112]],Y,4);L([[x,-111],[X-4,-80]],k,1.6);L([[x,-111],[x+34,-75]],k,1.6);L([[x,-111],[x-30,-70]],k,1.6);R(x-42,-76,18,15,1,k);L([[x-30,-68],[x,-68]],Y,5);R(x-12,-76,22,11,1,Y);
+  belt([[x-62,-29],[x-6,-71]]);belt([[x-2,-73],[X,-81]]);
+  L([[X-24,-76],[X-24,-68]],k,1.4);L([[X-14,-77],[X-14,-68]],k,1.4);R(X-28,-68,18,14,2,Y);R(X-26,-64,14,7,1,dark>.25?'#fff3b8':c('#bfe6f5',.06));
+  P([[X-6,-81],[X+6,-81],[X+3.5,-72],[X-3.5,-72]],D);R(X-3.5,-73,7,28,1,Y);R(X-5,-47,10,5,1,k);L([[X,-42],[X,-22]],c('#1f2428',.08),2.6);if(dark>.25){E(x,-113,2.4,2.4,'#ff5a45');E(X,-84,2,2,'#fff3b8')}}
+const TW=2250;
+function terminal(){const s=clamp(H/620,1,1.35)*.33,y=HY-82,o=wrap(S.x*.022+30,TW);
+  g.fillStyle=c('#3f93b8',.34);g.fillRect(0,y-3,W,100);g.fillStyle=c('#8fcbdc',.34);g.fillRect(0,y+23,W*.6,1.4);g.fillRect(W*.35,y+33,W*.65,1.4);
+  const ridge=(h,k,f)=>{g.fillStyle=f;g.beginPath();g.moveTo(-10,y+2);for(let x=-10;x<=W+20;x+=16){const u=(x+S.x*k)*.0062;g.lineTo(x,y-h-Math.max(0,Math.sin(u)*h*1.5+Math.sin(u*2.3+1)*h*.7))}g.lineTo(W+20,y+2);g.fill()};
+  ridge(11,.006,c('#7fa39a',.58));
+  FAR=.36;at(0,y,s,()=>{for(let n=0;n<4;n++){const b=n*TW-o;if(b>W/s+300)continue;
+    // the yard is on the mainland, and a line of trees along the shore hides its base
+    g.fillStyle=c('#8fa57c',.08);g.beginPath();g.moveTo(b-420,20);g.quadraticCurveTo(b-330,-16,b-200,-20);g.lineTo(b+930,-20);g.quadraticCurveTo(b+1040,-14,b+1090,20);g.fill();
+    pile(b+70,-16,250,74);pile(b+470,-16,250,66);pile(b+720,-16,190,50);reclaimer(b+268,-16,1.05,S.belt*.75);tower(b+880,74);belt([[b+640,-22],[b+780,-22],[b+868,-60]],1);
+    belt([[b+892,-34],[b+1010,-28]],1);
+    // jetty and wharf, with one ship alongside
+    for(let i=0;i<32;i++){const x=b+1000+i*19;L([[x,-24],[x-2,9]],c('#59636a',.2),2)}R(b+985,-27,620,4.5,1,c('#7b868c',.16));belt([[b+990,-32],[b+1310,-32]]);ship(b+1430);shiploader(b+1364);
+    for(let i=0;i<58;i++){const x=b-400+i*26,v=Math.abs(Math.sin(i*12.7+3)*43.7)%1;if(x>b+1060)break;E(x,2-v*7,19+v*6,14+v*9,c(i%3?'#5d8a5c':'#6f9a66',.1))}
+    for(let i=0;i<50;i++){const x=b-388+i*30,v=Math.abs(Math.sin(i*7.1)*91.3)%1;if(x>b+1070)break;E(x,11-v*3,20+v*5,10+v*6,c(i%2?'#4c7a50':'#568557',.06))}
+    R(b-420,18,1512,4,2,c('#dcc79a',.1))}});FAR=0}
 /* Parked behind the dunes: a ute, a small hatch, a four-wheel drive and a ute with a canopy. No roof lights. */
 function vehicle(n){const B=c(['#e9ecec','#4f86a8','#c8b48c','#8f9aa0'][n]),D=c(['#b9c0c2','#386580','#9c8a66','#697378'][n]),gl=c('#46606e'),K=c('#20262a'),wh=x=>{E(x,-4,6,6,K);E(x,-4,2.6,2.6,c('#aab3b7'))};
   if(n==1){R(-21,-15,42,11,5,B);P([[-15,-14],[-9,-25],[7,-25],[15,-14]],B);P([[-11,-15],[-7,-22.5],[-1,-22.5],[-1,-15]],gl);P([[1,-15],[1,-22.5],[6,-22.5],[11,-15]],gl);R(-21,-8,42,3,1,D);wh(-13);wh(13)}
@@ -275,65 +335,104 @@ function house(i,s){const[w,rf]=HOMES[i%6],W1=c(w),W2=c('#b9ab93'),RF=c(rf),wn=d
   if(i%3==0){for(const x of[-19,-7,7,19])L([[x,0],[x,-9]],W2,2);R(-23,-27,46,18,1,W1);R(9,-27,14,18,1,W2);P([[-28,-26],[-15,-39],[15,-39],[28,-26]],RF);R(-17,-22,9,8,1,wn);R(-4,-22,8,13,1,RF);R(12,-22,8,8,1,wn);L([[-23,-13],[-6,-13]],c('#ffffff'),1.4)}
   else if(i%3==1){R(-20,-20,40,20,1,W1);R(4,-33,20,33,1,W1);R(16,-33,8,33,1,W2);P([[-24,-19],[-10,-28],[6,-28],[6,-19]],RF);P([[0,-32],[14,-43],[28,-32]],RF);R(-15,-14,12,8,1,wn);R(8,-28,7,8,1,wn);R(8,-13,7,13,1,RF)}
   else{R(-26,-18,52,18,1,W1);R(14,-18,12,18,1,W2);P([[-31,-17],[-2,-31],[30,-17]],RF);R(-20,-13,13,8,1,wn);R(-2,-13,8,13,1,RF);R(9,-13,9,7,1,wn)}})}
-function town(){const o=S.x*.09,TT=1050;for(let n=Math.floor((o-700)/TT);n*TT-o<W+40;n++){const b=n*TT-o+190,h=x=>Math.sin(Math.PI*clamp(x/640,0,1))**.6;
-    g.fillStyle=c('#7fae72',.14);g.beginPath();g.moveTo(b,HY+12);for(let x=0;x<=640;x+=20)g.lineTo(b+x,HY-4-h(x)*30);g.lineTo(b+640,HY+12);g.fill();
-    for(let i=0;i<9;i++){const x=70+i*62+(i*37%17),hy=HY-2-h(x)*(i%2?30:17);g.save();g.translate(b+x,hy);house(i+(n&1)*2,i%2?.78:.95);E(34,-5,10,9,c('#4f8a55',.08));E(29,-2,8,7,c('#63a062',.08));g.restore()}}}
-function green(){const o=S.x*.2;
-  for(const[col,h,p,sc]of[['#5f9a55',26,97,.7],['#3f7d43',17,61,1]]){g.fillStyle=c(col,sc<1?.12:0);const q=o*sc;g.beginPath();g.moveTo(-60,HY+12);const a=Math.floor(q/p)-1;for(let i=a;i*p-q<W+p;i++){const x=i*p-q,r=h*(.75+.4*Math.abs(Math.sin(i*7.3)));g.ellipse(x+p/2,HY+8,p*.62,r,0,Math.PI,TAU)}g.lineTo(W+90,HY+12);g.fill()}
-  for(let i=Math.floor(o/230)-1;i*230-o<W+100;i++){if(i%3==2)at(i*230-o+60,HY+9,1,()=>vehicle((i/3|0)%4));
-    else at(i*230-o,HY+10,1+.25*Math.abs(Math.sin(i*3)),()=>{L([[0,0],[4,-30],[12,-60]],c('#7d5c3c'),5);for(let j=0;j<7;j++){const a=-2.95+j*.47;g.strokeStyle=c(j%2?'#2f6f3a':'#4a9148');g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(12,-60);g.quadraticCurveTo(12+Math.cos(a)*20,-60+Math.sin(a)*20-6,12+Math.cos(a)*32,-54+Math.sin(a)*16+8);g.stroke()}})}}
+/* The land behind the beach. Homes sit up on raised ground, and timber steps come down the bank to the sand.
+   Between the raised stretches the dunes drop away and you can see across the water. It all moves as one piece. */
+const COAST=1560,LAND=48,STEPS=[430,815];
+const landAt=u=>LAND*ramp(u,0,170)*(1-ramp(u,1010,1220))*(.93+.07*Math.sin(u*.013));
+const coastAt=n=>n*COAST-S.x*persp(HY+10)-150;
+function palm(x,k){at(x,HY+10,k,()=>{L([[0,0],[4,-30],[12,-60]],c('#7d5c3c'),5);for(let j=0;j<7;j++){const a=-2.95+j*.47;g.strokeStyle=c(j%2?'#2f6f3a':'#4a9148');g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(12,-60);g.quadraticCurveTo(12+Math.cos(a)*20,-60+Math.sin(a)*20-6,12+Math.cos(a)*32,-54+Math.sin(a)*16+8);g.stroke()}})}
+const bush=(x,y,w,h,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,w,h,0,Math.PI,TAU);g.fill()};
+function coast(){for(let n=Math.floor((S.x*persp(HY+10)+150)/COAST)-1;coastAt(n)<W+80;n++){const b=coastAt(n),base=HY+9,on=x=>x>-90&&x<W+90;if(b+COAST<-90)continue;
+    // low dunes along the whole back of the beach
+    for(let i=0;i<17;i++){const u=i*93,v=Math.abs(Math.sin(i*7.3+n));if(on(b+u))bush(b+u,base,60,17+v*11,c('#6aa35f',.1))}
+    // homes, trees and a parked car up on the raised ground
+    for(let i=0;i<9;i++){const u=140+i*105+(i*37%17),y=base-landAt(u)+2;if(!on(b+u)||STEPS.some(q=>Math.abs(q-u)<34))continue;bush(b+u+44,y,19,20+(i*5%7),c('#4f8a55',.05));bush(b+u+33,y,13,14,c('#63a062',.05));
+      if(i==5)at(b+u,y,.95,()=>vehicle(((n%4)+4)%4));else at(b+u,y,1,()=>house(i+(n&1)*2,1.08))}
+    // the bank itself: grass on top, scrub and a bit of bare earth down the face
+    const face=(d,f)=>{g.fillStyle=f;g.beginPath();g.moveTo(b-10,base+2);for(let u=0;u<=1220;u+=20)g.lineTo(b+u,Math.min(base+2,base-landAt(u)+d));g.lineTo(b+1230,base+2);g.fill()};
+    face(0,c('#86b974'));face(7,c('#5f9a55'));face(19,c('#4d8749'));
+    for(let i=0;i<9;i++){const u=205+i*92,h=landAt(u);if(on(b+u))E(b+u,base-h*.32,24+(i*7%13),4+(i%3)*1.6,c('#c4a673'))}
+    for(let i=0;i<26;i++){const u=i*61,v=Math.abs(Math.sin(i*5.1+n*2));if(on(b+u)&&!STEPS.some(q=>Math.abs(q-u)<48))bush(b+u,base+1,36,10+v*8,c('#3f7d43'))}
+    for(const u of STEPS)if(on(b+u))at(b+u,base+2,1,()=>steps(landAt(u)+1));
+    for(const[u,k]of[[60,1.05],[640,1.2],[1130,1.1],[1290,1.3],[1450,1]])if(on(b+u))palm(b+u,k)}}
+// timber steps from the edge of the raised ground down to the sand, h tall
+function steps(h){const n=8,w=t=>17-4.5*t;P([[-19,1],[19,1],[25,6],[-24,6]],c('#efd6a0'));P([[-w(1)-1,-h-3],[w(1)+1,-h-3],[w(0)+1,1],[-w(0)-1,1]],c('#6e4a2b'));
+  for(let i=0;i<n;i++){const t=i/n,y=-h*t,d=h/n;R(-w(t),y-d*.72,w(t)*2,d*.72,.6,c(i%2?'#b98a57':'#a9794a'));R(-w(t),y-d*.8,w(t)*2,1.1,0,c('#dcb480'))}R(-w(1)-3,-h-4,w(1)*2+6,3.4,1,c('#c99a63'));
+  for(const q of[-1,1]){for(const t of[0,.5,1]){const x=q*(w(t)+1.6);R(x-1.2,-h*t-16+3*t,2.4,17-3*t,.8,c('#7d5632'))}L([[q*(w(0)+1.6),-14.5],[q*(w(1)+1.6),-h-12]],c('#c99a63'),2.4);L([[q*(w(0)+1.6),-7.5],[q*(w(1)+1.6),-h-6]],c('#8b6239'),1.5)}}
 /* Brown rocks, in patches with clear sand between them. */
 function rock(w,h,k){const A=c(['#7a5a40','#6b4d37','#8b6a4c'][k%3]),B=c('#4d3626'),D=c('#a98865');E(3,1,w*.62,h*.16,'rgba(40,28,18,.25)');const f=[[-w/2,0],[-w*.46,-h*.5],[-w*.2,-h*.95],[w*.12,-h],[w*.4,-h*.62],[w/2,0]];
   g.lineJoin='round';g.lineWidth=5;g.strokeStyle=A;P(f,A);g.stroke();P([[w*.12,-h],[w*.4,-h*.62],[w/2,0],[w*.1,0],[w*.2,-h*.5]],B);P([[-w*.2,-h*.95],[w*.1,-h],[w*.02,-h*.78],[-w*.26,-h*.68]],D)}
-function rocks(near){const sp=near?1:.62,cell=near?760:560,o=S.x*sp,y0=near?G+36:HY+20+(G-HY)*.16;for(let n=Math.floor(o/cell)-1;n*cell-o<W+60;n++){const q=Math.abs(Math.sin(n*12.9+near*4.1)*437.5)%1;if(q<.38)continue;const m=3+(q*50|0)%4;
-    for(let i=0;i<m;i++){const v=Math.abs(Math.sin(n*7.7+i*3.3)*91.7)%1;at(n*cell-o+260+i*31,y0+(i%2)*9,near?.85:.7,()=>rock(24+v*26,12+v*16,i+(n&1)))}}}
-/* Beach locals in the middle ground. "night" people stay after dark, the rest head home. */
-const LOCALS=[{ps:[['#e2574c',1]],d:'#8a5a33',way:1,night:1},{ps:[['#3b86c4',0],['#f4f1e6',1]],way:-1,um:'#2f7f86'},{ps:[['#8a6cc2',1]],way:1,um:'#d99a3a'},{ps:[['#2f9e96',1],['#f0a93a',0]],d:'#3b332e',way:-1}];
-// in the rain: up = 0 to 1. Umbrella holders put it up, the rest cover their heads
-function shelter(up,skin,um,both){if(up<=0)return;const K=c(skin);if(um){L([[0,-35],[9,-34],[9,-43]],K,3.5);const x=both?1:7,rr=(both?27:21)*up;L([[9,-38],[x+1,-62-8*up]],c('#4a5359'),1.8);g.fillStyle=c(um);g.beginPath();g.ellipse(x,-61,rr,15*up,0,Math.PI,TAU);g.fill();g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(x,-61,rr*.42,15*up,0,Math.PI,TAU);g.fill()}
-  else{const m=(a,b)=>a+(b-a)*up;L([[1,-36],[m(5,11),m(-30,-46)],[m(4,4),m(-25,-57)]],K,3.5);if(both!=='lead')L([[-1,-36],[m(-5,-11),m(-30,-46)],[m(-4,-3),m(-25,-57)]],K,3.5)}}
-function person(p,sh,leg,skin,hat,arm){const sw=Math.sin(p)*7;L([[0,-20],[sw,0]],c(leg),5);L([[0,-20],[-sw,0]],c(leg),5);R(-6,-42,12,24,5,c(sh));L([[0,-36],arm||[-sw,-25]],c(skin),3.5);E(0,-49,6.5,6.5,c(skin));P([[-8,-51],[9,-51],[5,-58],[-5,-58]],c(hat?'#e8d9a8':'#5a3a22'))}
+// Back rocks sit at the top of the beach by the dunes, above where anyone walks. Front rocks sit at the water's edge.
+function rocks(near,list){const y0=near?SH-24:HY+14,f=persp(y0),cell=near?760:520,o=S.x*f;for(let n=Math.floor(o/cell)-1;n*cell-o<W+60;n++){const q=Math.abs(Math.sin(n*12.9+near*4.1)*437.5)%1;if(q<.38)continue;const m=3+(q*50|0)%4;
+    for(let i=0;i<m;i++){const v=Math.abs(Math.sin(n*7.7+i*3.3)*91.7)%1,k=(near?.78:1.15)*f,x=n*cell-o+260+i*36*k,y=y0+(i%2)*10*k;list.push([y,()=>at(x,y,k,()=>rock(24+v*26,12+v*16,i+(n&1))),x])}}}
+const byDepth=list=>list.sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());
+/* Things along the back of the beach, drawn at person scale (a person is 124 tall) and sized by distance */
+const WOOD='#a9794a',WOOD2='#7d5632',POST='#8b6239';
+const BUILT={
+ tower(){for(const x of[-34,34])L([[x*1.15,4],[x,-92]],c('#e8ecec'),7);L([[-36,-8],[32,-84]],c('#c5cccd'),3.5);L([[36,-8],[-32,-84]],c('#c5cccd'),3.5);R(-52,-98,104,9,2,c('#d8dddd'));R(-38,-156,76,58,3,c('#f6c838'));R(12,-156,26,58,3,c('#dba91f'));R(-30,-146,38,26,2,c('#3f6f86'));L([[-11,-146],[-11,-120]],c('#f6c838'),3);P([[-50,-154],[-34,-176],[34,-176],[50,-154]],c('#d8432f'));
+  L([[-52,-98],[-52,-120],[-38,-120]],c('#c5cccd'),3);L([[52,-98],[52,-120],[38,-120]],c('#c5cccd'),3);for(let i=0;i<6;i++)L([[56,-6-i*15],[70,-6-i*15]],c('#c5cccd'),3);L([[56,2],[52,-94]],c('#aeb8ba'),3);L([[71,2],[66,-94]],c('#aeb8ba'),3)},
+ shelter(){for(const x of[-66,66])R(x-4,-92,8,96,1,c(POST));P([[-92,-88],[-60,-122],[60,-122],[92,-88]],c('#4f7f86'));P([[-92,-88],[92,-88],[88,-80],[-88,-80]],c('#39626a'));R(-34,-42,68,6,1,c(WOOD));L([[-22,-37],[-28,2]],c(WOOD2),5);L([[22,-37],[28,2]],c(WOOD2),5);R(-46,-22,26,5,1,c(WOOD));R(20,-22,26,5,1,c(WOOD))},
+ fence(){for(let i=0;i<7;i++){const x=-150+i*50;R(x-4,-40+(i%2)*3,8,44,1.5,c(i%3?POST:WOOD2))}for(const y of[-30,-15])L(Array.from({length:7},(_,i)=>[-150+i*50,y+(i%2)*2]),c('#d9c29a'),2.4);for(const x of[-122,-20,88])for(const a of[-.5,-.1,.35])L([[x,3],[x+a*22,-26]],c('#8aa25a'),2.6)},
+ bench(){R(-46,-26,84,6,2,c(WOOD));R(-46,-48,84,7,2,c('#b98a57'));R(-46,-39,84,5,2,c(WOOD));for(const x of[-38,28])R(x,-46,5,50,1,c('#56646a'));R(66,-46,30,50,3,c('#3f7a5b'));R(64,-52,34,9,3,c('#2f5f47'));R(72,-34,18,3,1,c('#d8e3dc'))},
+ boat(){E(4,3,74,6,'rgba(60,40,20,.22)');P([[-74,-34],[78,-30],[58,2],[-60,2]],c('#f4f5f2'));P([[-74,-34],[78,-30],[75,-24],[-72,-27]],c('#2f7f9e'));P([[-64,-8],[64,-7],[58,2],[-60,2]],c('#c9d2d3'));R(-86,-46,12,34,3,c('#39454b'));L([[-20,-34],[34,-46]],c(WOOD),4)},
+ rocks(n){for(let i=0;i<4;i++)at(-60+i*40,(i%2)*8,1.15,()=>rock(28+((n*7+i*13)%17),14+((n*5+i*7)%11),i+n))}};
+// where each one stands along the coast, always clear of the steps. Two sets take turns so it doesn't repeat too soon
+const LINE=[[['bench',265],['tower',625],['boat',985],['rocks',1190],['shelter',1375]],[['rocks',240],['shelter',620],['bench',1000],['fence',1240],['boat',1440]]];
+function built(list){const y=HY+11,z=persp(HY+10);for(let n=Math.floor((S.x*z+150)/COAST)-1;coastAt(n)<W+80;n++)for(const[k,u]of LINE[n&1]){const x=coastAt(n)+u;if(x>-90&&x<W+90)list.push([y,()=>at(x,y,z,()=>BUILT[k](Math.abs(n)))])}}
+/* Beach walkers. d0 = how far down the beach (0 far, 1 at your feet), way = 1 walks right, -1 walks left.
+   night = still out after dark. rain = stays out in the rain, while the others hurry off until it clears. */
+const LOCALS=[{row:'older',way:-1,d0:.13},{row:'beagle',way:1,d0:.22,night:1,rain:1},{row:'beach',way:-1,d0:.31},{row:'casual',way:1,d0:.4},{row:'heeler',way:-1,d0:.49}];
+const walkerAt=(l,i)=>{const n=LOCALS.length,span=Math.max(W+700,3000),y=HY+(G-HY)*l.d0,z=persp(y);return[wrap(i*span/n+W*.75+(S.pos[i]||0)*76*z-S.x*z,span)-260,y,z]};
+// when it rains or gets dark, everyone who isn't staying turns for home and hurries off. They only come and go out of sight
+function stride(dt){const wet=clamp(WX.near*4,0,1);LOCALS.forEach((l,i)=>{const home=(!l.rain&&WX.near>.04)||(!l.night&&dark>.2),x=walkerAt(l,i)[0],off=x>W+140||x<-140;if(off){S.gone[i]=home;S.dir[i]=l.way}else if(home)S.dir[i]=-1;
+  const v=dt*(home?1.75:1+.35*wet);S.steps[i]=(S.steps[i]||0)+v;S.pos[i]=(S.pos[i]||0)+(S.dir[i]||l.way)*v})}
 const seen=[]; // where the beach walkers are, so kangaroos can keep clear of them
-function folk(){seen.length=0;const span=Math.max(W+400,1900),n=LOCALS.length;LOCALS.forEach((l,i)=>{const a=l.night?1:clamp((.3-dark)*8,0,1);if(a<=0)return;
-  const way=l.way||0,d=[.22,.44,.3,.5][i],x=wrap(i*span/n+W*.8+way*(S.time*13+S.rush)-S.x*(.45+d*.4),span)-140,y=HY+12+(G-HY)*d,p=S.time*5+S.rush*.2+i;seen.push(x);if(x>W+90)return;
-  g.globalAlpha=a;at(x,y,.66+d*.55,()=>{E(6,1,17,3,'rgba(40,30,20,.2)');g.scale(way,1);
-   l.ps.forEach(([sh,hat],j)=>at(-j*19,-j*2,1-j*.05,()=>person(p+j*1.3,sh,j?'#6b5a48':'#3a4960',j?'#8f5b3a':'#c88f68',hat,l.d&&!j?[12,-25]:0)));
-   const up=clamp((WX.near-.06)/.18,0,1);l.ps.forEach((q,j)=>{const sk=j?'#8f5b3a':'#c88f68';if(l.um){if(!j)at(l.ps[1]?-8:0,0,1,()=>shelter(up,sk,l.um,!!l.ps[1]))}else at(-j*19,-j*2,1-j*.05,()=>shelter(up,sk,0,l.d&&!j?'lead':0))});
-   if(l.d){L([[12,-25],[32,-13]],c('#5b3522'),1.3);const q=c(l.d);R(28,-15,22,9,4,q);E(52,-17,5.5,5,q);P([[48,-20],[47,-13],[51,-16]],q);L([[29,-13],[23,-20-Math.sin(p*2)*3]],q,2.5);for(const v of[31,46])L([[v,-8],[v+Math.sin(p*1.6+v)*4,0]],q,2.6)}
-  });g.globalAlpha=1})}
-function roo(a){if(a.d)g.scale(a.d,1);const h=a.hop,B=c('#a9744a'),D=c('#7f5332'),U=c('#d8b48c');E(0,2,24*(1-h*.4),4,'rgba(40,30,20,.24)');g.translate(0,-h*24);const lean=a.go?.34:0;g.rotate(lean);
-  g.strokeStyle=D;g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(-12,-16);g.quadraticCurveTo(-26,-2+h*4,-46,a.go?-12-h*6:-1);g.stroke();
-  if(a.go)L([[-4,-14],[8-h*18,-5],[18-h*30,2+h*4]],D,5);else L([[-6,-9],[-8,-1],[12,-1]],D,5);
-  E(-5,-20,15,13,B);g.fillStyle=B;g.beginPath();g.moveTo(-14,-29);g.quadraticCurveTo(2,-40,5,-55);g.lineTo(13,-53);g.quadraticCurveTo(16,-32,7,-12);g.fill();g.fillStyle=U;g.beginPath();g.moveTo(12,-46);g.quadraticCurveTo(15,-30,7,-13);g.quadraticCurveTo(5,-30,12,-46);g.fill();
-  E(-6,-17,10,9,D);L([[8,-38],[17,-32],[17,-26]],D,3);E(12,-59,8.5,5.6,B,g,.15);E(19,-57.5,4,3.6,B);E(22,-58,1.6,1.5,c('#2a1a10'));E(5,-68,2.8,7.5,B,g,-.35);E(10,-69,2.8,7.5,B,g,.05);E(10,-68,1.3,5,U,g,.05);E(13,-61,1.4,1.6,'#1c1209')}
-function turtle(a){const t=S.time*(a.go?7:1),f=Math.sin(t)*(a.go?.5:.08),S1=c('#5f7a4d'),S2=c('#43593a'),K=c('#8fa273');E(0,5,29,6,'rgba(40,30,20,.24)');
-  E(18,3+f*5,13,4.5,K,g,.7+f);E(-19,4-f*4,9,3.6,K,g,2.5-f);E(29,-5,8,6,K);E(33,-6.5,1.5,1.7,'#16200f');
-  g.fillStyle=S2;g.beginPath();g.moveTo(-25,3);g.quadraticCurveTo(-20,-21,2,-20);g.quadraticCurveTo(21,-18,25,3);g.fill();g.fillStyle=S1;g.beginPath();g.moveTo(-23,0);g.quadraticCurveTo(-18,-20,2,-19);g.quadraticCurveTo(18,-17,22,-2);g.fill();
-  for(const[x,y]of[[-10,-8],[2,-11],[13,-7]])P([[x-5,y],[x-2.500,y-5],[x+2.5,y-5],[x+5,y],[x+2.5,y+4],[x-2.5,y+4]],S2)}
-function fauna(kind){for(const a of S.fauna)if(a.k==kind){g.globalAlpha=a.a;at(a.x,a.y,a.s,()=>kind=='roo'?roo(a):(g.rotate(a.go?.42:0),turtle(a)));g.globalAlpha=1}}
-function wild(dt){const px=PX();if(S.world=='beach'){
-    if((S.nextF-=S.speed*dt)<=0){S.nextF=rnd(1100,1900);S.fauna.push({k:'turtle',x:W+60,y:G+27,s:.86,a:1,see:rnd(215,270)})}
-    // kangaroos: only now and then, far back by the greenery, and only where nobody is walking
-    if((S.nextR-=S.speed*dt)<=0&&!seen.some(x=>x>W-170&&x<W+360)){S.nextR=rnd(2600,4200);const n=1+(Math.random()*2|0);for(let i=0;i<n;i++)S.fauna.push({k:'roo',x:W+40+i*34,y:HY+11+i*3,s:i?.36:.46,a:1,hop:0,t:0,p:i*.4,see:rnd(130,190)})}}
-  for(const a of S.fauna){if(!a.go&&(a.x-px<Math.min(a.see,W*.55)||(a.k=='roo'&&seen.some(x=>Math.abs(x-a.x)<150))))a.go=1;
-    if(a.k=='roo'){a.x-=S.speed*.42*dt;if(a.go){a.t+=dt;a.p+=dt*2.1;a.hop=Math.abs(Math.sin(a.p*Math.PI));if(!a.d){const q=seen.filter(x=>Math.abs(x-a.x)<280).sort((m,n)=>Math.abs(m-a.x)-Math.abs(n-a.x))[0];a.d=q!=null&&q>a.x?-1:1} // hop away from whoever is closest
-      a.x+=(S.speed*.42+(a.d>0?62:-105))*dt;a.y-=2.5*dt;if(a.t>.7)a.a-=dt*2}}
-    else{a.x-=S.speed*dt;if(a.go){a.x+=S.speed*.62*dt;a.y+=27*dt}}}
-  S.fauna=S.fauna.filter(a=>a.a>0&&a.x>-90&&a.x<W+260&&a.y<H)}
-function gulls(){for(let i=0;i<4;i++){const x=wrap(i*260+S.time*(16+i*4)-S.x*.05,W+160)-80,y=H*.2+i*27+Math.sin(S.time*.9+i)*8,f=Math.sin(S.time*(5+i*.4)+i)*8;at(x,y,.75+i*.12,()=>{P([[0,-1],[-10,-6-f],[-22,-2-f*1.3],[-9,2]],c('#dfe8ec'));P([[0,-1],[9,-7-f],[19,-3-f*1.3],[8,2]],c('#ffffff'));E(0,0,9,3.4,c('#ffffff'));E(8,-2,3.5,3,c('#ffffff'));P([[11,-2.5],[16,-1],[11,0]],c('#f2a72b'))})}}
+// size follows distance: the horizon line is eye level, so nearer things are properly bigger. 1 = same size as the player
+const persp=y=>{const e=Math.max(62,(G-HY)*.42);return(y-HY+e)/(G-HY+e)};
+function folk(list){seen.length=0;LOCALS.forEach((l,i)=>{if(S.gone[i])return;
+  // steps and ground speed go together, so feet don't slide
+  const[x,y,z]=walkerAt(l,i);seen.push(x);if(x>W+140||x<-140)return;
+  list.push([y,()=>{at(x,y,z,()=>{E(0,1,l.row=='beagle'||l.row=='heeler'?24:46,5,'rgba(40,30,20,.2)');g.scale(S.dir[i]||l.way,1);if(l.row=='beagle'||l.row=='heeler')E(63,1,27,4,'rgba(40,30,20,.2)');blit(LIFE,l.row,Math.floor(wrap(S.steps[i]*.86+i*.3,1)*8),0.8046)})}])})}
+const animal={
+ // adult and joey, right at the back of the beach. One smooth bound: land, crouch, push off, float, reach for the ground
+ roo(a){const u=wrap(a.p,1),up=a.go&&u>.24?Math.sin(Math.PI*(u-.24)/.76):0,f=!a.go?(S.time*.35%1>.86?1:0):u<.1?5:u<.2?1:u<.34?2:u<.62?3:u<.9?4:5;E(0,1,46*(1-up*.3),5,'rgba(40,30,20,.22)');g.scale(a.d||1,1);g.translate(0,-up*11);blit(LIFE,'roo',f,1.2277)},
+ turtle(a){E(2,0,40,5,'rgba(40,30,20,.24)');g.rotate(a.go?.1:0);blit(LIFE,'turtle',a.go?Math.floor(S.time*6)%8:0,0.4125)},
+ curlew(a){E(2,1,17,3,'rgba(40,30,20,.22)');g.scale(a.d||1,1);blit(LIFE,'curlew',a.go?2+Math.floor(S.time*9)%5:S.time*.4%1>.8?1:0,0.5920)}};
+function fauna(list,near){for(const a of S.fauna)if((a.k=='turtle')==!!near)list.push([a.y,()=>at(a.x,a.y,persp(a.y)*(a.far||1),()=>animal[a.k](a))])}
+function wild(dt){const px=PX(),v=S.speed;// animals only come out after dark, one kind at a time, with a good gap between them
+  if(S.world=='beach'&&dark>RULES.animalsAfterDark&&(S.nextA-=dt)<=0){const k=pick(['turtle','curlew','roo'].filter(t=>t!=S.lastA)),fr=[];let ok=true;
+    if(k=='turtle'){rocks(1,fr);ok=!fr.some(q=>q[2]>W-60&&q[2]<W+300);if(ok)S.fauna.push({k,x:W+80,y:SH-36,see:rnd(215,270)})} // clear of the rocks
+    else if(k=='curlew')for(let i=0;i<(Math.random()<.25?2:1);i++)S.fauna.push({k,x:W+50+i*70,y:HY+(G-HY)*(.52+i*.07),t:0,see:rnd(150,210)+i*20});
+    else{ok=!seen.some(x=>x>W-160&&x<W+260);if(ok)S.fauna.push({k,x:W+60,y:HY+16,far:1,t:0,p:0,see:rnd(130,190)})} // clear of the walkers
+    if(ok){S.lastA=k;S.nextA=rnd(...RULES.animalGap)}}
+  for(const a of S.fauna){const roo=a.k=='roo',f=persp(a.y);if(!a.go&&(a.x-px<Math.min(a.see,W*.55)||(roo&&seen.some(x=>Math.abs(x-a.x)<170))))a.go=1;a.x-=v*f*dt;if(!a.go)continue;a.t=(a.t||0)+dt;
+    if(roo){if(!a.d){const q=seen.filter(x=>Math.abs(x-a.x)<300).sort((m,n)=>Math.abs(m-a.x)-Math.abs(n-a.x))[0];a.d=q!=null&&q>a.x?-1:1} // hop away from whoever is closest
+      // steady speed, and they get smaller as they head away along the dunes
+      a.p+=dt*1.55;a.x+=a.d*300*f*a.far*dt;a.far=Math.max(.45,a.far-dt*.075);a.y=Math.max(HY+9,a.y-dt*1.1)}
+    else if(a.k=='curlew'){a.x+=(v*f+42)*dt;a.y=Math.max(HY+(G-HY)*.16,a.y-(G-HY)*.05*dt)}
+    else{a.x+=v*.45*dt;a.y+=17*dt}}
+  S.fauna=S.fauna.filter(a=>a.x>-120&&a.x<W+300&&a.y<H)}
+function gulls(){for(let i=0;i<2;i++){const x=wrap(i*430+S.time*(16+i*4)-S.x*.05,W+160)-80,y=HY*.4+i*HY*.055+Math.sin(S.time*.9+i)*8,f=Math.sin(S.time*(5+i*.4)+i)*8;at(x,y,.75+i*.12,()=>{P([[0,-1],[-10,-6-f],[-22,-2-f*1.3],[-9,2]],c('#dfe8ec'));P([[0,-1],[9,-7-f],[19,-3-f*1.3],[8,2]],c('#ffffff'));E(0,0,9,3.4,c('#ffffff'));E(8,-2,3.5,3,c('#ffffff'));P([[11,-2.5],[16,-1],[11,0]],c('#f2a72b'))})}}
 function sky(){let k=g.createLinearGradient(0,0,0,HY);k.addColorStop(0,css(top_));k.addColorStop(1,css(low));g.fillStyle=k;g.fillRect(0,0,W,HY+20);
-  if(dark>.2){g.globalAlpha=clamp((dark-.2)*2.6,0,1);for(let i=0;i<70;i++)E(wrap(i*137.5,W),wrap(i*89.3,HY*.8),i%7?1:1.9,i%7?1:1.9,'#fff');g.globalAlpha=1}
-  const arc=(t,r)=>[W*(.06+.88*t),HY*(.62-.44*Math.sin(Math.PI*t))+r*(t<.03||t>.97?1:0)];
-  const s=(S.day<.6?S.day:S.day-1)+.1,st=s/.7;if(st>0&&st<1){const[x,y]=arc(st,0),low_=1-Math.sin(Math.PI*st);const col=css(mixA(hx('#fff0a0'),hx('#ff8a3c'),low_*.8));const sv=1-WX.cov*.6;g.globalAlpha=.16*sv;E(x,y+low_*HY*.25,66,66,col);E(x,y+low_*HY*.25,50,50,col);g.globalAlpha=sv;E(x,y+low_*HY*.25,34,34,col);g.globalAlpha=1}
-  const m=(S.day-.62)/.3;if(m>0&&m<1){const[x,y]=arc(m,0);E(x,y,25,25,'#f3f1dc');E(x-8,y-5,5,5,'#dcd9bf');E(x+7,y+7,6,6,'#dcd9bf');E(x+5,y-10,3,3,'#dcd9bf')}
-  for(let i=0;i<5;i++){const x=wrap(i*290-S.x*.03-S.time*3,W+320)-150,y=H*.13+(i*97%5)*H*.055,z=.7+(i%3)*.25;at(x,y,z,()=>{const gy=WX.cov*.75,w=css(mixA(mixA(mixA([255,255,255],[142,156,167],gy),NAVY,dark*.95),low,.12)),u=css(mixA(mixA(mixA([214,230,240],[112,127,139],gy),NAVY,dark*.95),low,.2));E(4,6,62,14,u);E(-24,-4,26,18,w);E(6,-14,30,25,w);E(34,-3,24,16,w);R(-60,-4,124,15,8,w)})}}
+  if(dark>.2){g.globalAlpha=clamp((dark-.2)*2.6,0,1);for(let i=0;i<70;i++)E((i*.7549%1)*W,(i*.5698%1)*HY*.8,i%7?1:1.9,i%7?1:1.9,'#fff');g.globalAlpha=1}
+  // both rise and set behind the horizon. Sun is up 0.95 to 0.57 of the day, moon 0.65 to 0.88, so they never share the sky
+  const arc=t=>[W*(.06+.88*t),HY+45-(HY*.7+45)*Math.sin(Math.PI*t)];
+  const s=((S.day+.05)%1)/.62;if(s>0&&s<1){const[x,y]=arc(s),col=css(mixA(hx('#ff8a3c'),hx('#fff0a0'),clamp((HY-y)/(HY*.5),0,1))),sv=1-WX.cov*.6;g.globalAlpha=.16*sv;E(x,y,66,66,col);E(x,y,50,50,col);g.globalAlpha=sv;E(x,y,34,34,col);g.globalAlpha=1}
+  const m=(S.day-.65)/.23;if(m>0&&m<1){const[x,y]=arc(m);E(x,y,25,25,'#f3f1dc');E(x-8,y-5,5,5,'#dcd9bf');E(x+7,y+7,6,6,'#dcd9bf');E(x+5,y-10,3,3,'#dcd9bf')}
+  for(let i=0;i<5;i++){const x=wrap(i*290-S.x*.03-S.time*3,W+320)-150,y=HY*(.17+(i*97%5)*.095),z=.56+(i%3)*.2;at(x,y,z,()=>{const gy=WX.cov*.75,w=css(mixA(mixA(mixA([255,255,255],[142,156,167],gy),NAVY,dark*.95),low,.12)),u=css(mixA(mixA(mixA([214,230,240],[112,127,139],gy),NAVY,dark*.95),low,.2));E(4,6,62,14,u);E(-24,-4,26,18,w);E(6,-14,30,25,w);E(34,-3,24,16,w);R(-60,-4,124,15,8,w)})}}
 function sand(){let k=g.createLinearGradient(0,HY,0,H);k.addColorStop(0,c('#f6e0ac'));k.addColorStop(1,c('#e3ba78'));g.fillStyle=k;g.fillRect(0,HY+7,W,H-HY);
-  for(let i=0;i<26;i++){const d=(i*.381)%1,y=HY+22+d*(G+34-HY-22),sp=.38+.62*clamp((y-HY)/(G-HY),0,1.1),x=wrap(i*173-S.x*sp,W+80)-40,z=.5+d*.7;
+  for(let i=0;i<46;i++){const d=((i*.381)%1)**1.35,y=HY+16+d*(SH-20-HY-16),sp=persp(y),x=wrap(i*173.7-S.x*sp,W+80)-40,z=.12+sp*1.05;
     if(i%6==0)at(x,y,z,()=>{E(0,2,9,3,c('#c99f60'));E(0,0,7,5,c('#fff3e2'));L([[-3,2],[-4,-3]],c('#e2a98c'),1.3);L([[0,3],[0,-4]],c('#e2a98c'),1.3);L([[3,2],[4,-3]],c('#e2a98c'),1.3)});
     else E(x,y,13*z,2*z,c('#d9b06e'))}}
-function water(){const y0=G+Math.min(58,(H-G)*.42)+Math.sin(S.time*.9)*9,edge=(dy,a,f)=>{g.fillStyle=f;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+12;x+=12){const u=x+S.x*1.08;g.lineTo(x,y0+dy+Math.sin(u*.018)*a+Math.sin(u*.041+S.time*.7)*a*.5)}g.lineTo(W+12,H);g.fill()};
-  edge(-13,7,c('#bd9156'));edge(-1,7,c('#ffffff'));edge(7,7,c('#9fdfe2'));edge(17,8,c('#ecfbfa'));edge(21,8,c('#4bbccb'));edge(46,6,c('#2493b4'));
-  for(let i=0;i<9;i++){const x=wrap(i*140-S.x*1.12,W+120)-60,y=y0+58+i*37%Math.max(30,H-y0-70);R(x,y,34+i%3*14,3,2,c('#8fdbe4'))}}
+// The sea. Everything on it scrolls together, so nothing shears or slides against anything else
+function water(){const D=H-SH,t=S.time*(calm?.35:1),o=S.x*1.1,lap=Math.sin(t*.8)*8,edge=(dy,a,f,ph=0)=>{g.fillStyle=f;g.beginPath();g.moveTo(-8,H+4);for(let x=-8;x<=W+16;x+=8){const u=x+o;g.lineTo(x,SH+dy+Math.sin(u*.0155+ph)*a+Math.sin(u*.031+ph*2+t*.45)*a*.35)}g.lineTo(W+16,H+4);g.fill()};
+  edge(-13,8,c('#bd9156'));edge(lap-2,8,c('#ffffff'));edge(lap+6,8,c('#a9e4e6'));edge(lap*.8+16,8,c('#eefbfa'));edge(lap*.7+20,8,c('#63cad3'));edge(20+D*.22,7,c('#45b5c9'),.7);edge(20+D*.46,6,c('#2f9dbd'),1.6);edge(20+D*.72,5,c('#2387ad'),2.6);
+  for(let i=0;i<8;i++){const x=wrap(i*157-o,W+120)-60,y=SH+46+(i*.618%1)*(D-60);R(x,y+Math.sin(t*.9+i)*1.5,20+i%3*10,2.2,1.1,c('#9fe0e6'))}
+  // each wave swells up out of deep water, rolls towards the sand, then flattens out into the foam. It is only ever born or lost at zero height
+  const waves=[],cell=330;for(let i=0;i<3;i++)for(let n=Math.floor(o/cell)-1;n*cell-o<W+cell;n++){const id=n*3+i,h1=Math.abs(Math.sin(id*12.99)*437.58)%1,L=t*.052+h1,k=Math.floor(L),p=L-k,h2=Math.abs(Math.sin(id*7.23+k*3.7)*291.3)%1,e=Math.sin(Math.PI*p)**.8;
+    waves.push([SH+26+(D-30)*(1-p),n*cell-o+(i+h2*.8)*cell/3,(95+h2*85)*(.55+.45*e),e*(5+p*7)])}
+  waves.sort((a,b)=>a[0]-b[0]).forEach(([y,x,w,h])=>{if(h<.3||x+w<-10||x-w>W+10)return;const arc=(up,dn,f)=>{g.fillStyle=f;g.beginPath();g.moveTo(x-w,y);g.bezierCurveTo(x-w*.45,y-h*up,x+w*.45,y-h*up,x+w,y);g.bezierCurveTo(x+w*.45,y-h*dn,x-w*.45,y-h*dn,x-w,y);g.fill()};
+    arc(1.1,-1.5,c('#1d7ba3',.02));arc(1.3,-.75,c('#8adbe0'));arc(1.75,.55,c('#ffffff'))});}
 
 /* ---------- digital world ---------- */
 function digital(){const vx=W*.6,vy=HY-H*.1,t=S.time;let k=g.createLinearGradient(0,0,0,H);k.addColorStop(0,'#04282d');k.addColorStop(1,'#0a5a5c');g.fillStyle=k;g.fillRect(0,0,W,H);
@@ -346,21 +445,9 @@ function digital(){const vx=W*.6,vy=HY-H*.1,t=S.time;let k=g.createLinearGradien
 
 /* ---------- player ---------- */
 const lit=h=>css(mixA(hx(h),NAVY,dark*.42));
-function worker(){const C=crew,or=C.k!='green',air=S.y<-1,p=S.phase,idle=S.mode=='start',sil='#e9eff0',lime='#e6f04a',NV=lit('#1f2c4a'),A1=lit({orange:'#f0762b',yellow:'#dbe33c',green:'#1f5a4c'}[C.k]),A2=lit({orange:'#c4551a',yellow:'#a9b11e',green:'#143f35'}[C.k]),sk=lit(C.skin),sk2=lit(C.sk2),hr=lit(C.hair);
-  const tape=(x,y,w,h)=>{R(x,y,w,h,.8,lime);h>w?R(x+w*.33,y,w*.34,h,0,'#fbfde0'):R(x,y+h*.33,w,h*.34,0,'#fbfde0')};
-  const leg=(a,b,col)=>{const kx=Math.sin(a)*19,ky=-39+Math.cos(a)*19,fx=kx+Math.sin(a-b)*19,fy=ky+Math.cos(a-b)*19;L([[0,-39],[kx,ky],[fx,fy]],col,11);R(fx-6,fy-5,16,9,3.5,lit('#b98245'));R(fx-6,fy+1.5,16,2.5,1,lit('#4a3524'))};
-  const arm=(a,col,dk)=>{const ex=Math.sin(a)*14,ey=-63+Math.cos(a)*14,ax=ex+Math.sin(a+.7)*13,ay=ey+Math.cos(a+.7)*13;L([[ex,ey],[ax,ay]],or?NV:col,8);L([[0,-63],[ex,ey]],col,9);if(or)L([[ex-Math.cos(a)*3.6,ey+Math.sin(a)*3.6],[ex+Math.cos(a)*3.6,ey-Math.sin(a)*3.6]],sil,3);else{const u=.25,v=.95;g.lineCap='butt';g.strokeStyle=lime;g.lineWidth=4.6;g.beginPath();g.moveTo(ex*u,-63+(ey+63)*u);g.lineTo(ex*v,-63+(ey+63)*v);g.stroke();g.strokeStyle='#fbfde0';g.lineWidth=1.5;g.stroke()}E(ax,ay,4.6,4.6,dk)};
-  const s=Math.sin(p),a1=air?.75:idle?.1:s*.62,a2=air?-.55:idle?-.1:-s*.62,b1=air?1.1:idle?0:Math.max(0,Math.cos(p))*.95,b2=air?.7:idle?0:Math.max(0,-Math.cos(p))*.95;
-  if(!air&&!idle)g.translate(0,-Math.abs(Math.cos(p))*2.5+1);
-  arm(air?-1.9:s*.7,A2,sk2);leg(a2,b2,lit('#1a2745'));leg(a1,b1,lit('#2a3d68'));
-  if(C.tail){g.strokeStyle=hr;g.lineWidth=6.5;g.lineCap='round';g.beginPath();g.moveTo(-9,-87);g.quadraticCurveTo(-21,-82+(air?-10:0),-17+s*2,-66+(air?-12:0));g.stroke()}
-  R(-13,-72,27,36,8,A2);R(-13,-72,24,36,8,A1);
-  if(or){R(-13,-51,27,15,3,NV);R(-13,-62,27,4,0,sil);R(-13,-53,27,4,0,sil)}else{tape(-11,-62,9.5,5);tape(2,-62,9.5,5);tape(-11,-48,9.5,5);tape(2,-48,9.5,5)}
-  R(-13,-40,27,4,1,lit('#4a3020'));R(6,-40.5,5,5,1,'#c9d0d3');
-  R(-3,-77,8,8,2,sk2);E(2,-86,13,13.5,sk);g.fillStyle=hr;g.beginPath();g.moveTo(-11.5,-93);g.lineTo(1,-93);g.lineTo(-2,-86);g.lineTo(-6,-80);g.quadraticCurveTo(-12,-84,-11.5,-93);g.fill();E(-3,-85,3,4,sk2);E(15,-85,3.2,2.8,sk);P([[-6,-76],[7,-74],[1,-69],[-7,-71]],A2);
-  E(8.5,-88,1.9,2.6,'#1c1712');g.strokeStyle=C.skin<'#a'?'#2e0f0a':'#5c1f14';g.lineWidth=2.4;g.lineCap='round';g.beginPath();if(S.hurt>.9||S.dead)g.arc(9,-76,3.4,Math.PI*1.1,Math.PI*1.95);else g.arc(7,-82,6,.25,2);g.stroke();
-  E(2,-94,23,4.6,lit('#b78d4c'));E(2,-95.5,23,4,lit('#ecd08e'));g.fillStyle=lit('#e2c27a');g.beginPath();g.moveTo(-11,-96);g.quadraticCurveTo(-10,-111,2,-109);g.quadraticCurveTo(14,-111,15,-96);g.fill();R(-11,-100,26,4.5,1,A2);
-  arm(air?1.5:idle?1.65+Math.sin(S.time*6)*.25:-s*.7,A1,sk)}
+function worker(){let f;
+  if(S.mode=='start')f=8;else if(S.dead)f=13;else if(S.y<-.5)f=S.vy<-640?9:S.vy<-330?10:S.vy<60?11:S.vy<470?12:13;else if(S.land>0)f=14;else f=Math.floor(wrap(S.phase/TAU,1)*8);
+  g.save();g.translate(0,3);blit(SHEET,crew.row,f,SHEET.scale);g.restore()}
 function packet(){const b=Math.sin(S.phase*2)*2;for(let i=1;i<7;i++){g.globalAlpha=.75-i*.1;T((i+Math.floor(S.time*8))%2?'1':'0',-24-i*15,-34+Math.sin(S.time*9+i)*7,20-i*1.6,'#b6ffe9')}g.globalAlpha=1;g.translate(0,-4+b);
   const or=crew.k!='green';R(-25,-59,54,54,13,or?'#1f2c4a':'#062c1a');R(-27,-61,54,54,13,{orange:'#e06a22',yellow:'#8f9a12',green:'#1f6a58'}[crew.k]);R(-27,-24,54,7,0,or?'#e9eff0':'#e6f04a');for(let i=0;i<8;i++)T((i*5+Math.floor(S.time*3))%3?'1':'0',-19+i%4*12.7,i<4?-53:-12,11,'#fff');
   E(-1,-37,5,6,'#fff');E(15,-37,5,6,'#fff');E(1,-37,2.5,3.2,'#062c1a');E(17,-37,2.5,3.2,'#062c1a');g.strokeStyle='#fff';g.lineWidth=3;g.lineCap='round';g.beginPath();if(S.hurt>.9||S.dead)g.arc(7,-24,4,Math.PI*1.1,Math.PI*1.9);else g.arc(7,-32,6,.3,2.8);g.stroke()}
@@ -369,12 +456,12 @@ function packet(){const b=Math.sin(S.phase*2)*2;for(let i=1;i<7;i++){g.globalAlp
 function shadow(x,w,h=0){const day=S.world=='beach',off=day?clamp((S.day<.6?S.day:.3)-.25,-.3,.3)*-110:0,z=1-clamp(h/320,0,.55);E(x-off*.6,G+5,(w+Math.abs(off)*.4)*z,6.5*z,`rgba(45,28,12,${(day?.34-dark*.2:.4)*z})`)}
 function draw(){light();const q=calm?0:S.shake;if(q<=0)return scene();const a=9*Math.min(1,q/.45);g.save();g.translate(W/2+Math.sin(S.time*61)*a,H/2+Math.cos(S.time*47)*a*.6);g.scale(1.05,1.05);g.translate(-W/2,-H/2);scene();g.restore()}
 function scene(){
-  if(S.world=='beach'){sky();stormBank();gulls();terminal();farRain();town();sand();green();rocks(0);fauna('roo');folk()}else digital();
+  if(S.world=='beach'){sky();stormBank();gulls();terminal();farRain();sand();coast();const back=[];built(back);folk(back);fauna(back);byDepth(back)}else digital();
   const px=PX();
   for(const i of S.items)shadow(i.x,22,i.h);shadow(px+4,26,-S.y);
   for(const i of S.items){const y=G-28-i.h;if(i.t=='mail')L([[i.x+25.8,y-33],[i.x+28,y-155]],'rgba(255,255,255,.45)',1.3);at(i.x,y,1.12,k=>ART[i.t](k,HUES[i.c],i.c))}
-  if(!(S.hurt>0&&!S.dead&&Math.sin(S.time*28)>.55)){g.save();const j=S.hurt>.9&&!calm?Math.sin(S.time*70)*5:0;g.translate(px+j-(S.hurt>.9?(S.hurt-.9)*22:0),G+S.y);g.scale(1.12,1.12);if(S.dead)g.rotate(-Math.min(S.dead*2.2,1.35));else if(S.hurt>.9)g.rotate(-.16);S.world=='beach'?worker():packet();g.restore()}
-  if(S.world=='beach'){rocks(1);fauna('turtle');water();nearRain()}
+  if(!(S.hurt>0&&!S.dead&&Math.sin(S.time*28)>.55)){g.save();const j=S.hurt>.9&&!calm?Math.sin(S.time*70)*5:0;g.translate(px+j-(S.hurt>.9?(S.hurt-.9)*22:0),G+S.y);if(S.world!='beach')g.scale(1.12,1.12);if(S.dead)g.rotate(-Math.min(S.dead*2.2,1.35));else if(S.hurt>.9)g.rotate(-.16);S.world=='beach'?worker():packet();g.restore()}
+  if(S.world=='beach'){const front=[];rocks(1,front);fauna(front,1);byDepth(front);water();nearRain()}
   for(const p of S.pops){g.globalAlpha=clamp(p.l*1.6,0,1);g.font='800 22px "Baloo 2","Trebuchet MS",sans-serif';const w=g.measureText(p.s).width+26,x=clamp(px+20,w/2+12,W-w/2-12),y=G-175-(1.3-p.l)*30-p.o*38;R(x-w/2,y-18,w,36,18,'#0f2f23');T(p.s,x,y+2,22,'#fff')}g.globalAlpha=1;
   if(S.fade>0){g.globalAlpha=clamp(S.fade,0,1);g.fillStyle='#d7fff2';g.fillRect(0,0,W,H);g.globalAlpha=1}}
 const pop=(s,bad)=>{S.pops.forEach(p=>p.o++);S.pops.push({s,l:1.3,o:0})};
@@ -390,13 +477,13 @@ function update(dt){S.time+=dt;weather(dt);S.fade=Math.max(0,S.fade-dt*1.8);S.po
   const m=S.x/40;// rush forward the moment you jump, until the object is behind you
   S.crawl=clamp((S.crawl||0)+(S.reflex&&S.y<0?22:-3)*dt,0,1);const under=S.y<0&&!S.reflex&&S.items.some(i=>(i.bad||i.skip)&&i.x>PX()-45&&i.x<PX()+300);S.lift=clamp((S.lift||0)+(under?22:-9)*dt,0,1);S.base=(S.world=='digital'?Math.min(215+m*.22,W*.8,430):Math.min(RULES.beachSpeed+m*RULES.beachSpeedUp,W*.8,RULES.beachTopSpeed))*(S.hurt>.9?.45:1);// ease off while an object is coming towards you, so there's time to read it
   const near=S.items.some(i=>!i.done&&!i.miss&&!i.over&&i.x<W+45&&i.x>PX()+20&&i.x<PX()+460);S.read=clamp((S.read||0)+(near?3:-3)*dt,0,1);
-  S.speed=S.base*(S.world=='beach'?1+RULES.jumpBoost*S.lift-RULES.readSlow*S.read*(1-S.lift)-.6*S.crawl:1);S.x+=S.speed*dt;S.phase+=dt*(5.5+S.speed/75);S.day=(S.day+dt/RULES.daySeconds)%1;S.hurt=Math.max(0,S.hurt-dt);
+  S.speed=S.base*(S.world=='beach'?1+RULES.jumpBoost*S.lift-RULES.readSlow*S.read*(1-S.lift)-.6*S.crawl:1);S.x+=S.speed*dt;S.phase+=S.world=='beach'?dt*S.speed/132*TAU:dt*(5.5+S.speed/75);S.land=Math.max(0,(S.land||0)-dt);S.day=(S.day+dt/RULES.daySeconds)%1;S.hurt=Math.max(0,S.hurt-dt);
   S.buf-=dt;if(S.buf>0&&S.y>=0){S.buf=0;
     // jumping at something good on the ground: first time, almost stop so they can land and walk into it; second time, ask
     const px=PX(),t=S.world=='beach'&&S.items.filter(i=>!i.done&&!i.got&&!i.miss&&i.x>px-30&&i.x<Math.min(W+50,px+460)).sort((a,b)=>a.x-b.x)[0],good=t&&!t.bad&&!t.h&&!t.skip;
     if(good&&t.keep){/* they chose to grab it */}else if(good&&t.tried){sure(t);return}
     else{S.reflex=!!good;if(good){t.tried=1;pop('Hang on, is that a good one?')}S.vy=-800;S.y=-.01;sfx('jump')}}
-  if(S.y<0||S.vy<0){S.vy+=2050*dt;S.y+=S.vy*dt;if(S.y>=0){S.y=0;S.vy=0}}
+  if(S.y<0||S.vy<0){S.vy+=2050*dt;S.y+=S.vy*dt;if(S.y>=0){S.y=0;S.vy=0;S.land=.1;S.phase=0}}
   if((S.gap-=S.speed*dt)<=0)spawn();wild(dt);
   const px=PX();
   for(const i of S.items){i.x-=S.speed*dt;const dx=Math.abs(i.x-px),feet=-S.y;
@@ -464,10 +551,10 @@ function hud(){[...$('shields').children].forEach((e,i)=>e.style.setProperty('--
 function begin(){WX.cov=WX.far=WX.near=0;if(S.mode!='start')crew=roll(crew);reset();newTune();S.mode='play';S.speed=RULES.beachSpeed;for(const i of['start','end','ask','sure'])$(i).hidden=true;$('hud').hidden=false;hud()}
 function ask(){S.mode='ask';if(!S.deck.length)S.deck=QUESTIONS.map((_,i)=>i).sort(()=>Math.random()-.5);const qi=S.deck.pop(),q=QUESTIONS[qi];
   $('qh').textContent='Which is the best answer?';$('qt').textContent=q.q;$('why').textContent='';$('next').hidden=true;$('opts').textContent='';
-  const bs=[[q.a],...q.no].map(([a,not],i)=>{const b=document.createElement('button');b.textContent=a;b.id='opt'+i;b.disabled=true;b.onclick=()=>{const ok=i==0;bs.forEach(o=>o.disabled=true);bs[0].classList.add('right');if(!ok)b.classList.add('wrong');
-      if(ok){S.right++;S.shields=Math.min(RULES.maxShields,S.shields+1)}
+  const bs=[[q.a],...q.no].map(([a,not],i)=>{const b=document.createElement('button');b.textContent=a;b.id='opt'+i;b.disabled=true;b.onclick=()=>{const ok=i==0;let topped=false;bs.forEach(o=>o.disabled=true);bs[0].classList.add('right');if(!ok)b.classList.add('wrong');
+      if(ok){S.right++;topped=S.shields<RULES.maxShields;S.shields=Math.min(RULES.maxShields,S.shields+1)}
       if(!ok)S.deck.splice(Math.max(0,S.deck.length-2),0,qi); // missed questions come back soon
-      $('qh').textContent=ok?'Spot on!':'Good try, but there\'s a better answer';$('why').textContent=(ok?q.why+' Shield topped up.':not+'\n\n'+q.why+'\n\nYou\'ll get another go at this one soon.')+` You have ${S.right} of ${RULES.rightToWin} right.`;$('next').hidden=false;$('next').focus();hud()};return b});
+      $('qh').textContent=ok?'Spot on!':'Good try, but there\'s a better answer';$('why').textContent=(ok?q.why+(topped?' You\'ve also earned your shield back.':''):not+'\n\n'+q.why+'\n\nYou\'ll get another go at this one soon.')+` You have ${S.right} of ${RULES.rightToWin} right.`;$('next').hidden=false;$('next').focus();hud()};return b});
   [...bs].sort(()=>Math.random()-.5).forEach(b=>$('opts').append(b));$('ask').hidden=false;
   setTimeout(()=>bs.forEach(b=>b.disabled=false),600)} // stops a stray jump tap choosing an answer
 $('next').onclick=()=>{$('ask').hidden=true;S.habits=0;if(S.right>=RULES.rightToWin&&!S.won){S.won=true;finish(true);return}S.mode='play';S.items=[];S.buf=0;S.gap=S.speed*1.5;if(S.world=='digital')go('beach');hud()};
@@ -491,7 +578,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();tap()});$('go').onclick
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code=='Space'||e.code=='ArrowUp'){if(S.mode=='play'||(S.mode=='start'&&document.activeElement!=$('go'))){e.preventDefault();tap()}}else if(e.key=='Escape'||e.key=='p')pause()});
 
 /* ---------- loop ---------- */
-let last=0;function frame(n){const dt=Math.min((n-last)/1000,.034);last=n;if(S.mode=='play')update(dt);else if(S.mode=='start'){S.time+=dt;S.belt+=dt}if(S.mode=='play'||S.mode=='start')draw();else if(cv.dataset.s!=W+'x'+H+S.mode){draw()}cv.dataset.s=W+'x'+H+S.mode;audio();requestAnimationFrame(frame)}
+let last=0;function frame(n){const dt=Math.min((n-last)/1000,.034);last=n;if(S.mode=='play')update(dt);else if(S.mode=='start'){S.time+=dt;S.belt+=dt;stride(dt)}if(S.mode=='play'||S.mode=='start')draw();else if(cv.dataset.s!=W+'x'+H+S.mode){draw()}cv.dataset.s=W+'x'+H+S.mode;audio();requestAnimationFrame(frame)}
 function boot(d){if(d&&d.S&&d.S.mode&&d.S.mode!='start'&&d.S.mode!='over'){Object.assign(S,d.S);S.mode='play';newTune();S.dead=0;S.items=[];S.gap=400;$('start').hidden=true;$('hud').hidden=false;hud();pause()}icons();document.fonts?.ready.then(icons);requestAnimationFrame(frame)}
 window.game=S;window.tune={A,wire,newTune,beat,THEMES};
 window.claude?.hot?.snapshot?.(()=>({S}));
